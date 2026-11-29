@@ -1,0 +1,9 @@
+{
+  "name": "acsrq-testing",
+  "private": true,
+  "description": "Root runner for all ACSRQ Playwright test suites. Prerequisite: pokeclicker must already be serving on http://localhost:3000 (run `npm start` in the pokeclicker repo first). With ACSRQ_TARGET=electron and ACSRQ_ELECTRON_EXE set, the suites run inside the installed desktop client instead (see acsrq-shared/test.js; Pokeclicker-desktop runs this via `npm run bots` in e2e/).",
+  "scripts": {
+    "test": "node run-all.js",
+    "test:headed": "node run-all.js --headed"
+  }
+}
