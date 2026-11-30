@@ -5,21 +5,24 @@
 
 const path = require('path');
 
+// The save is loaded (party filled in by Save.load) and Game.start has run. ACSRQ's Game.start override
+// (src/acsrq/acsrq-ui.js) adds the ACSRQ settings tab, which the party check alone doesn't wait for.
+// That override is only installed on window 'load', so pages are opened with waitUntil: 'load' before the
+// trainer card is clicked; clicking earlier starts the game without ACSRQ.
+const gameReady = () => typeof App !== 'undefined' && App.game && App.game.party && App.game.party.caughtPokemon.length > 0
+    && !!document.querySelector('#settingsModal a[href="#settings-acsrq"]');
+
 // ACSRQ_BASE_URL lets the same suites target another build (acsrq-shared/test.js sets it in electron mode).
 async function loadGame(page, { baseURL = process.env.ACSRQ_BASE_URL || 'http://localhost:3000/', savePath = path.resolve(__dirname, 'save.txt'), gameReadyTimeout = 30000, settleMs = 3000, retries = 3 } = {}) {
     let lastErr;
     for (let attempt = 1; attempt <= retries; attempt++) {
         try {
-            await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
+            await page.goto(baseURL, { waitUntil: 'load' });
             await page.waitForSelector('#import-save', { state: 'attached', timeout: 15000 });
             await page.setInputFiles('#import-save', savePath);
             await page.waitForSelector('.save-container .trainer-card', { timeout: 15000 });
             await page.click('.save-container .trainer-card');
-            await page.waitForFunction(
-                () => typeof App !== 'undefined' && App.game && App.game.party && App.game.party.caughtPokemon.length > 0,
-                undefined,
-                { timeout: gameReadyTimeout },
-            );
+            await page.waitForFunction(gameReady, undefined, { timeout: gameReadyTimeout });
             await page.waitForTimeout(settleMs);
             return;
         } catch (err) {
@@ -43,14 +46,10 @@ async function reloadAndContinue(page, { gameReadyTimeout = 30000, settleMs = 30
     let lastErr;
     for (let attempt = 1; attempt <= retries; attempt++) {
         try {
-            await page.reload({ waitUntil: 'domcontentloaded' });
+            await page.reload({ waitUntil: 'load' });
             await page.waitForSelector('.save-container .trainer-card', { timeout: 15000 });
             await page.click('.save-container .trainer-card');
-            await page.waitForFunction(
-                () => typeof App !== 'undefined' && App.game && App.game.party && App.game.party.caughtPokemon.length > 0,
-                undefined,
-                { timeout: gameReadyTimeout },
-            );
+            await page.waitForFunction(gameReady, undefined, { timeout: gameReadyTimeout });
             await page.waitForTimeout(settleMs);
             return;
         } catch (err) {
