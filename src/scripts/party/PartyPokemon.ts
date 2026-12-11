@@ -1,7 +1,9 @@
+/// <reference path="../../declarations/party/LevelType.d.ts" />
+
 enum PartyPokemonSaveKeys {
     attackBonusPercent = 0,
     attackBonusAmount,
-    proteinsUsed,
+    vitaminsUsed,
     exp,
     breeding,
     shiny,
@@ -13,30 +15,33 @@ enum PartyPokemonSaveKeys {
     defaultFemaleSprite,
     hideShinyImage,
     nickname,
-    megaStone
+    shadow,
+    showShadowImage,
 }
 
-class PartyPokemon implements Saveable {
+class PartyPokemon implements Saveable, TmpPartyPokemonType {
     saveKey: string;
     public exp = 0;
     public evs: KnockoutComputed<number>;
     _attack: KnockoutComputed<number>;
+    private _canUseHeldItem: KnockoutComputed<boolean>;
 
     defaults = {
         attackBonusPercent: 0,
         attackBonusAmount: 0,
-        proteinsUsed: 0,
+        vitaminsUsed: {},
         exp: 0,
         breeding: false,
         shiny: false,
-        category: 0,
+        category: [0],
         levelEvolutionTriggered: false,
         pokerus: GameConstants.Pokerus.Uninfected,
         effortPoints: 0,
         defaultFemaleSprite: false,
         hideShinyImage: false,
         nickname: '',
-        megaStone: undefined,
+        shadow: GameConstants.ShadowStatus.None,
+        showShadowImage: false,
     };
 
     // Saveable observables
@@ -46,77 +51,107 @@ class PartyPokemon implements Saveable {
     _level: KnockoutObservable<number>;
     _attackBonusPercent: KnockoutObservable<number>;
     _attackBonusAmount: KnockoutObservable<number>;
-    _category: KnockoutObservable<number>;
+    _category: KnockoutObservableArray<number>;
     _translatedName: KnockoutObservable<string>;
     _nickname: KnockoutObservable<string>;
     _displayName: KnockoutComputed<string>;
     _pokerus: KnockoutObservable<GameConstants.Pokerus>;
-    proteinsUsed: KnockoutObservable<number>;
+    vitaminsUsed: Record<GameConstants.VitaminType, KnockoutObservable<number>>;
     _effortPoints: KnockoutObservable<number>;
     heldItem: KnockoutObservable<HeldItem>;
     defaultFemaleSprite: KnockoutObservable<boolean>;
     hideShinyImage: KnockoutObservable<boolean>;
-    _megaStone: KnockoutObservable<MegaStone>;
+    _shadow: KnockoutObservable<GameConstants.ShadowStatus>;
+    _showShadowImage: KnockoutObservable<boolean>;
 
     constructor(
         public id: number,
         public name: PokemonNameType,
         public evolutions: EvoData[],
         public baseAttack: number,
+        public eggCycles: number,
         shiny = false,
-        public gender
+        public gender,
+        shadow: GameConstants.ShadowStatus
     ) {
-        this.proteinsUsed = ko.observable(0).extend({ numeric: 0 });
+        this.vitaminsUsed = Object.fromEntries(GameHelper.enumNumbers(GameConstants.VitaminType).map((vitamin) => {
+            return [vitamin, ko.observable(0).extend({ numeric: 0 })];
+        })) as Record<GameConstants.VitaminType, KnockoutObservable<number>>;
         this._breeding = ko.observable(false).extend({ boolean: null });
         this._shiny = ko.observable(shiny).extend({ boolean: null });
         this._level = ko.observable(1).extend({ numeric: 0 });
         this._attackBonusPercent = ko.observable(0).extend({ numeric: 0 });
         this._attackBonusAmount = ko.observable(0).extend({ numeric: 0 });
-        this._category = ko.observable(0).extend({ numeric: 0 });
+        this._category = ko.observableArray([0]);
         this._translatedName = PokemonHelper.displayName(name);
         this._pokerus = ko.observable(GameConstants.Pokerus.Uninfected).extend({ numeric: 0 });
         this._effortPoints = ko.observable(0).extend({ numeric: 0 });
         this.evs = ko.pureComputed(() => {
-            const power = App.game.challenges.list.slowEVs.active() ? GameConstants.EP_CHALLENGE_MODIFIER : 1;
-            return Math.floor(this.effortPoints / GameConstants.EP_EV_RATIO / power);
+            return Math.floor(this.calculateEVs());
         });
-        this.evs.subscribe((newValue) => {
+        const resistantSub = this.evs.subscribe((newValue) => {
             // Change Pokerus status to Resistant when reaching 50 EVs
-            if (this.pokerus && this.pokerus < GameConstants.Pokerus.Resistant && newValue >= 50) {
-                this.pokerus = GameConstants.Pokerus.Resistant;
+            if (this.pokerus && newValue >= 50) {
+                // Only notify if not yet Resistant, i.e. not when game loads already-Resistant party members
+                if (this.pokerus < GameConstants.Pokerus.Resistant) {
+                    this.pokerus = GameConstants.Pokerus.Resistant;
 
-                // Log and notify player
-                Notifier.notify({
-                    message: `${this.name} has become Resistant to Pokérus.`,
-                    type: NotificationConstants.NotificationOption.info,
-                    setting: NotificationConstants.NotificationSetting.General.pokerus,
-                });
-                App.game.logbook.newLog(LogBookTypes.NEW, createLogContent.resistantToPokerus({ pokemon: this.name }));
+                    // Log and notify player
+                    Notifier.notify({
+                        message: `${this.name} has become Resistant to Pokérus.`,
+                        pokemonImage: PokemonHelper.getImage(this.id),
+                        type: NotificationConstants.NotificationOption.info,
+                        sound: NotificationConstants.NotificationSound.General.pokerus,
+                        setting: NotificationConstants.NotificationSetting.General.pokerus,
+                    });
+                    App.game.logbook.newLog(LogBookTypes.NEW, createLogContent.resistantToPokerus({ pokemon: this.name }));
+                }
+                resistantSub.dispose();
             }
         });
-        this._attack = ko.pureComputed(() => this.calculateAttack());
         this.heldItem = ko.observable(undefined);
         this.defaultFemaleSprite = ko.observable(false);
         this.hideShinyImage = ko.observable(false);
         this._nickname = ko.observable();
+        this._nickname.subscribe((value) => {
+            if (value === this._translatedName()) {
+                AchievementHandler.unlockAchievement('A cat named Cat');
+            }
+        });
         this._displayName = ko.pureComputed(() => this._nickname() ? this._nickname() : this._translatedName());
-        this._megaStone = ko.observable(undefined);
+        this._shadow = ko.observable(shadow);
+        this._showShadowImage = ko.observable(false);
+        this._attack = ko.computed(() => this.calculateAttack());
+        this._canUseHeldItem = ko.pureComputed(() => this.heldItem()?.canUse(this));
+        this._canUseHeldItem.subscribe((canUse) => {
+            if (!canUse && this.heldItem()) {
+                this.addOrRemoveHeldItem(this.heldItem());
+            }
+        });
+        this._category.subscribe((newValue) => {
+            if (!newValue.length) {
+                this._category.push(0); // add None category
+            } else if (newValue.length > 1) {
+                this.removeCategory(0); // remove None category
+            }
+        });
     }
 
     public calculateAttack(ignoreLevel = false): number {
         const attackBonusMultiplier = 1 + (this.attackBonusPercent / 100);
         const levelMultiplier = ignoreLevel ? 1 : this.level / 100;
         const evsMultiplier = this.calculateEVAttackBonus();
-        const heldItemMultiplier = this.heldItem && this.heldItem() instanceof AttackBonusHeldItem ? (this.heldItem() as AttackBonusHeldItem).attackBonus : 1;
-        return Math.max(1, Math.floor((this.baseAttack * attackBonusMultiplier + this.attackBonusAmount) * levelMultiplier * evsMultiplier * heldItemMultiplier));
+        const heldItemMultiplier = this.heldItemAttackBonus();
+        const shadowMultiplier = this.shadowAttackBonus();
+        return Math.max(1, Math.floor((this.baseAttack * attackBonusMultiplier + this.attackBonusAmount) * levelMultiplier * evsMultiplier * heldItemMultiplier * shadowMultiplier));
     }
 
-    public calculateEVAttackBonus(): number {
-        if (this.pokerus < GameConstants.Pokerus.Contagious) {
-            return 1;
-        }
-        return (this.evs() < 50) ? (1 + 0.01 * this.evs()) : (Math.pow(this.evs(),Math.log(1.5) / Math.log(50)));
-    }
+    public clickAttackBonus = ko.pureComputed((): number => {
+        // Caught + Shiny + Resistant + Purified
+        const bonus = 1 + +this.shiny + +(this.pokerus >= GameConstants.Pokerus.Resistant) + +(this.shadow == GameConstants.ShadowStatus.Purified);
+        const heldItemMultiplier = this.heldItem() instanceof HybridAttackBonusHeldItem ? (this.heldItem() as HybridAttackBonusHeldItem).clickAttackBonus : 1;
+        return bonus * heldItemMultiplier;
+    });
 
     public canCatchPokerus(): boolean {
         return App.game.keyItems.hasKeyItem(KeyItemType.Pokerus_virus);
@@ -160,20 +195,30 @@ class PartyPokemon implements Saveable {
         const levelType = PokemonHelper.getPokemonByName(this.name).levelType;
         for (let i = this.level - 1; i < levelRequirements[levelType].length; i++) {
             if (levelRequirements[levelType][i] > this.exp) {
-                return i;
+                return Math.min(i, App.game.badgeCase.maxLevel());
             }
         }
         return this.level;
     }
 
-    public gainExp(exp: number) {
-        this.exp += exp * this.getExpMultiplier();
-        const oldLevel = this.level;
-        const newLevel = this.calculateLevelFromExp();
-        if (oldLevel !== newLevel) {
-            this.level = newLevel;
-            this.checkForLevelEvolution();
+    public calculateEVs(): number {
+        const power = App.game.challenges.list.slowEVs.active.peek() ? GameConstants.EP_CHALLENGE_MODIFIER : 1;
+        return this._effortPoints() / GameConstants.EP_EV_RATIO / power;
+    }
+
+    public gainExp(exp: number) : number {
+        const expGained = exp * this.getExpMultiplier();
+        if (this.level < App.game.badgeCase.maxLevel()) {
+            this.exp += expGained;
+
+            const oldLevel = this.level;
+            const newLevel = this.calculateLevelFromExp();
+            if (oldLevel !== newLevel) {
+                this.level = newLevel;
+                this.checkForLevelEvolution();
+            }
         }
+        return expGained;
     }
 
     private getExpMultiplier() {
@@ -182,6 +227,23 @@ class PartyPokemon implements Saveable {
             result *= (this.heldItem() as ExpGainedBonusHeldItem).gainedBonus;
         }
         return result;
+    }
+
+    public gainLevels(amount: number): number {
+        if (amount < 0) {
+            throw new Error(`PartyPokemon ${this.name} cannot gain negative levels!`);
+        }
+        const oldLevel = this.level;
+        const newLevel = Math.min(this.level + amount, App.game.badgeCase.maxLevel());
+        if (oldLevel !== newLevel) {
+            this.level = newLevel;
+            // Adjust exp to match
+            const levelType = PokemonHelper.getPokemonByName(this.name).levelType;
+            this.exp = levelRequirements[levelType][newLevel - 1];
+            // Just leveled up so...
+            this.checkForLevelEvolution();
+        }
+        return newLevel - oldLevel;
     }
 
     public checkForLevelEvolution() {
@@ -194,6 +256,14 @@ class PartyPokemon implements Saveable {
                 EvolutionHandler.evolve(evo);
             }
         }
+    }
+
+    public canUseStone(stoneType: GameConstants.StoneType): boolean {
+        return this.evolutions?.filter(
+            (evo) => evo.trigger === EvoTrigger.STONE
+                && (evo as StoneEvoData).stone == stoneType
+                && EvolutionHandler.isSatisfied(evo)
+        ).length > 0;
     }
 
     public useStone(stoneType: GameConstants.StoneType): boolean {
@@ -209,19 +279,27 @@ class PartyPokemon implements Saveable {
         return false;
     }
 
-    public useProtein(amount: number): void {
-        if (App.game.challenges.list.disableProteins.active()) {
+    public useVitamin(vitamin: GameConstants.VitaminType, amount: number): void {
+        if (App.game.challenges.list.disableVitamins.active()) {
             Notifier.notify({
                 title: 'Challenge Mode',
-                message: 'Proteins are disabled',
+                message: 'Vitamins are disabled',
                 type: NotificationConstants.NotificationOption.danger,
             });
             return;
         }
 
-        const usesRemaining = this.proteinUsesRemaining();
+        if (this.breeding) {
+            Notifier.notify({
+                message: 'Vitamins cannot be modified for Pokémon in the hatchery or queue.',
+                type: NotificationConstants.NotificationOption.warning,
+            });
+            return;
+        }
 
-        // If no more proteins can be used on this Pokemon
+        const usesRemaining = this.vitaminUsesRemaining();
+
+        // If no more vitamins can be used on this Pokemon
         if (!usesRemaining) {
             Notifier.notify({
                 message: 'This Pokémon cannot increase their power any higher!',
@@ -231,42 +309,248 @@ class PartyPokemon implements Saveable {
         }
 
         // The lowest number of amount they want to use, total in inventory, uses remaining for this Pokemon
-        amount = Math.min(amount, player.itemList.Protein(), usesRemaining);
+        amount = Math.min(amount, player.itemList[GameConstants.VitaminType[vitamin]](), usesRemaining);
 
-        // Apply the proteins
-        if (ItemHandler.useItem('Protein', amount)) {
-            GameHelper.incrementObservable(this.proteinsUsed, amount);
+        // Apply the vitamin
+        if (ItemHandler.useItem(GameConstants.VitaminType[vitamin], amount)) {
+            GameHelper.incrementObservable(this.vitaminsUsed[vitamin], amount);
         }
     }
 
-    proteinUsesRemaining = (): number => {
-        // Allow 5 for every region visited (including Kanto)
-        return (player.highestRegion() + 1) * 5 - this.proteinsUsed();
-    };
+    public removeVitamin(vitamin: GameConstants.VitaminType, amount: number): void {
+        if (this.breeding) {
+            Notifier.notify({
+                message: 'Vitamins cannot be modified for Pokémon in the hatchery or queue.',
+                type: NotificationConstants.NotificationOption.warning,
+            });
+            return;
+        }
 
-    public hideFromProteinList = ko.pureComputed(() => {
-        if (this._breeding()) {
-            return true;
+        const vitaminName = GameConstants.VitaminType[vitamin];
+        amount = Math.min(amount, this.vitaminsUsed[vitamin]());
+
+        if (amount <= 0) {
+            Notifier.notify({
+                message: `This Pokémon doesn't have any ${vitaminName} to remove!`,
+                type: NotificationConstants.NotificationOption.warning,
+            });
+            return;
         }
-        if (!new RegExp(Settings.getSetting('proteinSearchFilter').observableValue() , 'i').test(this.name)) {
-            return true;
+
+        GameHelper.incrementObservable(this.vitaminsUsed[vitamin], -amount);
+        GameHelper.incrementObservable(player.itemList[vitaminName], amount);
+    }
+
+    public setVitaminAmount(vitamin: GameConstants.VitaminType, amount: number) {
+        if (this.breeding || isNaN(amount)) {
+            return;
         }
-        if (Settings.getSetting('proteinRegionFilter').observableValue() > -2) {
-            if (PokemonHelper.calcNativeRegion(this.name) !== Settings.getSetting('proteinRegionFilter').observableValue()) {
-                return true;
+
+        amount = Math.max(0, amount);
+        const diff = Math.floor(amount) - this.vitaminsUsed[vitamin]();
+        if (diff === 0) {
+            return;
+        } else if (diff > 0) {
+            this.useVitamin(vitamin, diff);
+        } else if (diff < 0) {
+            this.removeVitamin(vitamin, Math.abs(diff));
+        }
+    }
+
+    public useConsumable(type: GameConstants.ConsumableType, amount: number): void {
+        const itemName = GameConstants.ConsumableType[type];
+        if (!player.itemList[itemName]()) {
+            return Notifier.notify({
+                message : `You do not have any more ${ItemList[itemName].displayName}`,
+                type : NotificationConstants.NotificationOption.danger,
+            });
+        }
+
+        switch (type) {
+            case GameConstants.ConsumableType.Rare_Candy:
+            case GameConstants.ConsumableType.Magikarp_Biscuit:
+                amount = Math.min(amount, player.itemList[itemName]());
+                if (this.breeding) {
+                    return Notifier.notify({
+                        message : `You cannot use ${ItemList[itemName].displayName} on Pokémon in the hatchery.`,
+                        type : NotificationConstants.NotificationOption.danger,
+                    });
+                }
+                const curAttack = this.calculateAttack(true);
+                const bonus = GameConstants.BREEDING_ATTACK_BONUS * ((ItemList[itemName] as AttackGainConsumable).bonusMultiplier ?? 1);
+                GameHelper.incrementObservable(this._attackBonusPercent, bonus * amount);
+                Notifier.notify({
+                    message : `${this.displayName} gained ${this.calculateAttack(true) - curAttack} attack points`,
+                    type : NotificationConstants.NotificationOption.success,
+                    pokemonImage : PokemonHelper.getImage(this.id),
+                });
+                const levelsGained = this.gainLevels(amount);
+                if (levelsGained === 0) {
+                    // Rare Candies cause level evolutions even at max level
+                    this.checkForLevelEvolution();
+                }
+                break;
+            default :
+        }
+        GameHelper.incrementObservable(player.itemList[itemName], -amount);
+        Notifier.notify({
+            message : `You used ${amount} of ${ItemList[itemName].displayName}`,
+            type : NotificationConstants.NotificationOption.success,
+            image : ItemList[itemName].image,
+        });
+    }
+
+    totalVitaminsUsed = ko.pureComputed((): number => {
+        return Object.values(this.vitaminsUsed).reduce((sum, obs) => sum + obs(), 0);
+    });
+
+    vitaminUsesRemaining = ko.pureComputed((): number => {
+        // Allow 5 for every region visited (including Kanto)
+        return (player.highestRegion() + 1) * 5 - this.totalVitaminsUsed();
+    });
+
+    calculateEVAttackBonus = ko.pureComputed((): number => {
+        if (this.pokerus < GameConstants.Pokerus.Contagious) {
+            return 1;
+        }
+        return (this.evs() < 50) ? (1 + 0.01 * this.evs()) : (Math.pow(this.evs(), Math.log(1.5) / Math.log(50)));
+    });
+
+    getEggSteps = ko.pureComputed((): number => {
+        const div = 300;
+        const extraCycles = (this.vitaminsUsed[GameConstants.VitaminType.Calcium]() + this.vitaminsUsed[GameConstants.VitaminType.Protein]()) / 2;
+        const steps = App.game.breeding.getSteps(this.eggCycles + extraCycles);
+        return steps <= div ? steps : Math.round(((steps / div) ** (1 - this.vitaminsUsed[GameConstants.VitaminType.Carbos]() / 70)) * div);
+    });
+
+    getBreedingAttackBonus = ko.pureComputed((): number => {
+        const attackBonusPercent = (GameConstants.BREEDING_ATTACK_BONUS + this.vitaminsUsed[GameConstants.VitaminType.Calcium]()) / 100;
+        const proteinBoost = this.vitaminsUsed[GameConstants.VitaminType.Protein]();
+        let attackBonus = (this.baseAttack * attackBonusPercent) + proteinBoost;
+        if (Settings.getSetting('breedingEfficiencyAllModifiers').observableValue()) {
+            attackBonus *= this.calculateEVAttackBonus() * this.heldItemAttackBonus() * this.shadowAttackBonus();
+        }
+        return attackBonus;
+    });
+
+    heldItemAttackBonus = ko.pureComputed((): number => {
+        return this.heldItem && this.heldItem() instanceof AttackBonusHeldItem ? (this.heldItem() as AttackBonusHeldItem).attackBonus : 1;
+    });
+
+    shadowAttackBonus = ko.pureComputed((): number => {
+        return this.shadow == GameConstants.ShadowStatus.Shadow ? 0.8 : (this.shadow == GameConstants.ShadowStatus.Purified ? 1.2 : 1);
+    });
+
+    breedingEfficiency = ko.pureComputed((): number => {
+        const breedingAttackBonus = this.getBreedingAttackBonus();
+        return (breedingAttackBonus / this.getEggSteps()) * GameConstants.EGG_CYCLE_MULTIPLIER;
+    });
+
+    public isHatchable = ko.pureComputed(() => {
+        return !(this.breeding || this.level < 100);
+    });
+
+    public isHatchableFiltered = ko.pureComputed(() => {
+        return this.isHatchable() && this.matchesHatcheryFilters();
+    });
+
+    public matchesHatcheryFilters = ko.pureComputed(() => {
+        if (this.id <= 0) {
+            return false;
+        }
+        // Check if search matches englishName or displayName
+        const nameFilterSetting = Settings.getSetting('breedingNameFilter') as SearchSetting;
+        if (nameFilterSetting.observableValue() != '') {
+            if (!PokemonHelper.matchPokemonByNames(nameFilterSetting.regex(), this.name, this)) {
+                return false;
             }
         }
-        const type = Settings.getSetting('proteinTypeFilter').observableValue();
-        if (type > -2 && !pokemonMap[this.name].type.includes(type)) {
-            return true;
+
+        // Check if search matches species number
+        const idFilter = Settings.getSetting('breedingIDFilter').observableValue();
+        if (idFilter > -1 && idFilter != Math.floor(this.id)) {
+            return false;
         }
-        if (this.proteinUsesRemaining() == 0 && Settings.getSetting('proteinHideMaxedPokemon').observableValue()) {
-            return true;
+
+        // Check based on categories
+        const categoryFilter = Settings.getSetting('breedingCategoryFilter').observableValue();
+        // Categorized only
+        if (categoryFilter == -2 && this.isUncategorized()) {
+            return false;
         }
-        if (this._shiny() && Settings.getSetting('proteinHideShinyPokemon').observableValue()) {
-            return true;
+        // Selected category
+        if (categoryFilter >= 0 && !this.category.includes(categoryFilter)) {
+            return false;
         }
-        return false;
+
+        // Check based on shiny status
+        const shinyFilter = Settings.getSetting('breedingShinyFilter').observableValue();
+        if (shinyFilter >= 0 && +this.shiny !== shinyFilter) {
+            return false;
+        }
+
+        // Check based on native region
+        const unlockedRegionsMask = (2 << player.highestRegion()) - 1;
+        const regionFilterMask = Settings.getSetting('breedingRegionFilter').observableValue() & unlockedRegionsMask;
+        if (regionFilterMask !== unlockedRegionsMask) {
+            const nativeRegion = PokemonHelper.calcNativeRegion(this.name);
+            // With the region filter active, regionless pokemon should be shown only if no regions are selected
+            const nativeRegionInFilter = nativeRegion !== GameConstants.Region.none ?
+                (1 << nativeRegion) & regionFilterMask :
+                regionFilterMask === 0;
+            if (!nativeRegionInFilter) {
+                return false;
+            }
+        }
+
+        // Check based on Pokerus status
+        const pokerusFilter = Settings.getSetting('breedingPokerusFilter').observableValue();
+        if (pokerusFilter > -1 && this.pokerus !== pokerusFilter) {
+            return false;
+        }
+
+        const uniqueTransformationFilter = Settings.getSetting('breedingUniqueTransformationFilter').observableValue();
+        const pokemon = PokemonHelper.getPokemonById(this.id);
+        // Only Base Pokémon with Mega available
+        if (uniqueTransformationFilter == 'mega-available' && !PokemonHelper.hasMegaEvolution(pokemon.name)) {
+            return false;
+        }
+        // Only Base Pokémon without Mega Evolution
+        if (uniqueTransformationFilter == 'mega-unobtained' && !PokemonHelper.hasUncaughtMegaEvolution(pokemon.name)) {
+            return false;
+        }
+        // Only Mega Pokémon
+        if (uniqueTransformationFilter == 'mega-evolution' && !PokemonHelper.isMegaEvolution(pokemon.name)) {
+            return false;
+        }
+
+        // Check to exclude alternate forms
+        const hideAltFilter = Settings.getSetting('breedingHideAltFilter').observableValue();
+        if (hideAltFilter && !Number.isInteger(pokemon.id)) {
+            // Don't exclude alt forms native to a different region, as they're considered a main form for that region's progression
+            const nativeRegion = PokemonHelper.calcNativeRegion(this.name);
+            const hasBaseFormInSameRegion = pokemonList.some((p) => Math.floor(p.id) == Math.floor(pokemon.id) && p.id < pokemon.id && PokemonHelper.calcNativeRegion(p.name) == nativeRegion);
+            if (hasBaseFormInSameRegion) {
+                return false;
+            }
+        }
+
+        // Check if either of the types match
+        const type1: (PokemonType | null) = Settings.getSetting('breedingType1Filter').observableValue();
+        const type2: (PokemonType | null) = Settings.getSetting('breedingType2Filter').observableValue();
+        if (type1 !== null || type2 !== null) {
+            const { type: types } = pokemonMap[this.name];
+            if ([type1, type2].includes(PokemonType.None)) {
+                const type = (type1 == PokemonType.None) ? type2 : type1;
+                if (!BreedingController.isPureType(this, type)) {
+                    return false;
+                }
+            } else if ((type1 !== null && !types.includes(type1)) || (type2 !== null && !types.includes(type2))) {
+                return false;
+            }
+        }
+
+        return true;
     });
 
     public giveHeldItem = (heldItem: HeldItem): void => {
@@ -285,24 +569,9 @@ class PartyPokemon implements Saveable {
                 });
                 return;
             }
-            if (App.game.party.caughtPokemon.some(p => p.heldItem() && p.heldItem().name == heldItem.name)) {
-                Notifier.notify({
-                    message: 'Only one of each held items can be used.',
-                    type: NotificationConstants.NotificationOption.warning,
-                });
-                return;
-            }
-
-            if (App.game.party.caughtPokemon.filter(p => p.heldItem()).length >= 6) {
-                Notifier.notify({
-                    message: 'Only 6 Pokémon can hold items at a time.',
-                    type: NotificationConstants.NotificationOption.warning,
-                });
-                return;
-            }
         }
 
-        if (this.heldItem()) {
+        if (this.heldItem() && Settings.getSetting('confirmChangeHeldItem').value) {
             Notifier.confirm({
                 title: 'Remove held item',
                 message: 'Held items are one time use only.\nRemoved items will be lost.\nAre you sure you want to remove it?',
@@ -316,8 +585,8 @@ class PartyPokemon implements Saveable {
         } else { // Notifier.confirm is async
             this.addOrRemoveHeldItem(heldItem);
         }
-
     }
+
     private addOrRemoveHeldItem(heldItem: HeldItem) {
         if (this.heldItem() && this.heldItem().name == heldItem.name) {
             this.heldItem(undefined);
@@ -327,29 +596,43 @@ class PartyPokemon implements Saveable {
         }
     }
 
-    public hideFromHeldItemList = ko.pureComputed(() => {
-        if (this.heldItem()) {
-            return true;
+    public addCategory(id: number) {
+        if (id === 0) {
+            this.resetCategory();
+        } else if (!this.category.includes(id)) {
+            this._category.push(id);
         }
-        if (!HeldItem.heldItemSelected().canUse(this)) {
-            return true;
-        }
-        if (!new RegExp(Settings.getSetting('heldItemSearchFilter').observableValue() , 'i').test(this.name)) {
-            return true;
-        }
-        return false;
-    });
+    }
 
-    public giveMegastone(notify = true) {
-        if (!this._megaStone() && this.evolutions?.some((evo) => evo.restrictions.some(r => r instanceof MegaEvolveRequirement))) {
-            this._megaStone(new MegaStone(this.id, this.baseAttack, this._attack));
-            if (notify) {
-                Notifier.notify({
-                    message: `${this.displayName} has gained a Mega Stone!`,
-                    type: NotificationConstants.NotificationOption.success,
-                });
-            }
+    public removeCategory(id: number) {
+        if (id === 0 && this.category.length === 1) {
+            // Can't remove None category without another category present
+            return;
         }
+        const index = this.category.indexOf(id);
+        if (index > -1) {
+            this._category.splice(index, 1);
+        }
+    }
+
+    public toggleCategory(id: number) {
+        if (this.category.includes(id)) {
+            this.removeCategory(id);
+        } else {
+            this.addCategory(id);
+        }
+    }
+
+    public resetCategory(): void {
+        this.category = [...this.defaults.category];
+    }
+
+    public isUncategorized = ko.pureComputed(() => this.category[0] === 0 && this.category.length === 1);
+
+    public getCategorySortValues(): Array<number> {
+        return PokemonCategories.categories().map((c, i) => [c.id, i])
+            .filter(([id, _]) => this.category.includes(id))
+            .map(([_, index]) => index);
     }
 
     public fromJSON(json: Record<string, any>): void {
@@ -363,21 +646,24 @@ class PartyPokemon implements Saveable {
 
         this.attackBonusPercent = json[PartyPokemonSaveKeys.attackBonusPercent] ?? this.defaults.attackBonusPercent;
         this.attackBonusAmount = json[PartyPokemonSaveKeys.attackBonusAmount] ?? this.defaults.attackBonusAmount;
-        this.proteinsUsed = ko.observable(json[PartyPokemonSaveKeys.proteinsUsed] ?? this.defaults.proteinsUsed);
+        if (json[PartyPokemonSaveKeys.vitaminsUsed]) {
+            Object.entries(json[PartyPokemonSaveKeys.vitaminsUsed]).forEach(([i, v]) => {
+                this.vitaminsUsed[i](v ?? 0);
+            });
+        }
         this.exp = json[PartyPokemonSaveKeys.exp] ?? this.defaults.exp;
         this.breeding = json[PartyPokemonSaveKeys.breeding] ?? this.defaults.breeding;
         this.shiny = json[PartyPokemonSaveKeys.shiny] ?? this.defaults.shiny;
-        this.category = json[PartyPokemonSaveKeys.category] ?? this.defaults.category;
+        this.category = json[PartyPokemonSaveKeys.category] ?? [...this.defaults.category];
         this.level = this.calculateLevelFromExp();
         this.pokerus = json[PartyPokemonSaveKeys.pokerus] ?? this.defaults.pokerus;
         this.effortPoints = json[PartyPokemonSaveKeys.effortPoints] ?? this.defaults.effortPoints;
         this.heldItem(json[PartyPokemonSaveKeys.heldItem] && ItemList[json[PartyPokemonSaveKeys.heldItem]] instanceof HeldItem ? ItemList[json[PartyPokemonSaveKeys.heldItem]] as HeldItem : undefined);
         this.defaultFemaleSprite(json[PartyPokemonSaveKeys.defaultFemaleSprite] ?? this.defaults.defaultFemaleSprite);
         this.hideShinyImage(json[PartyPokemonSaveKeys.hideShinyImage] ?? this.defaults.hideShinyImage);
-        this._nickname(json[PartyPokemonSaveKeys.nickname] ? decodeURI(json[PartyPokemonSaveKeys.nickname]) : this.defaults.nickname);
-        if (json[PartyPokemonSaveKeys.megaStone]) {
-            this.giveMegastone(false);
-        }
+        this._nickname(json[PartyPokemonSaveKeys.nickname] || this.defaults.nickname);
+        this.shadow = json[PartyPokemonSaveKeys.shadow] ?? this.defaults.shadow;
+        this._showShadowImage(json[PartyPokemonSaveKeys.showShadowImage] ?? this.defaults.showShadowImage);
     }
 
     public toJSON() {
@@ -385,23 +671,30 @@ class PartyPokemon implements Saveable {
             id: this.id,
             [PartyPokemonSaveKeys.attackBonusPercent]: this.attackBonusPercent,
             [PartyPokemonSaveKeys.attackBonusAmount]: this.attackBonusAmount,
-            [PartyPokemonSaveKeys.proteinsUsed]: this.proteinsUsed(),
+            [PartyPokemonSaveKeys.vitaminsUsed]: ko.toJS(this.vitaminsUsed),
             [PartyPokemonSaveKeys.exp]: this.exp,
             [PartyPokemonSaveKeys.breeding]: this.breeding,
             [PartyPokemonSaveKeys.shiny]: this.shiny,
-            [PartyPokemonSaveKeys.category]: this.category,
+            [PartyPokemonSaveKeys.category]: this.isUncategorized() ? undefined : this.category,
             [PartyPokemonSaveKeys.pokerus]: this.pokerus,
             [PartyPokemonSaveKeys.effortPoints]: this.effortPoints,
             [PartyPokemonSaveKeys.heldItem]: this.heldItem()?.name,
             [PartyPokemonSaveKeys.defaultFemaleSprite]: this.defaultFemaleSprite(),
             [PartyPokemonSaveKeys.hideShinyImage]: this.hideShinyImage(),
-            [PartyPokemonSaveKeys.nickname]: this.nickname ? encodeURI(this.nickname) : undefined,
-            [PartyPokemonSaveKeys.megaStone]: this.megaStone ? true : false,
+            [PartyPokemonSaveKeys.nickname]: this.nickname || undefined,
+            [PartyPokemonSaveKeys.shadow]: this.shadow,
+            [PartyPokemonSaveKeys.showShadowImage]: this._showShadowImage(),
         };
 
         // Don't save anything that is the default option
         Object.entries(output).forEach(([key, value]) => {
-            if (value === this.defaults[PartyPokemonSaveKeys[key]]) {
+            const defaultValue = this.defaults[PartyPokemonSaveKeys[key]];
+            if (Array.isArray(value) && Array.isArray(defaultValue)) {
+                // Compare array contents
+                if (value.length === defaultValue.length && value.every((v, i) => v === defaultValue[i])) {
+                    delete output[key];
+                }
+            } else if (value === defaultValue) {
                 delete output[key];
             }
         });
@@ -470,12 +763,12 @@ class PartyPokemon implements Saveable {
         this._shiny(bool);
     }
 
-    get category(): number {
+    get category(): Array<number> {
         return this._category();
     }
 
-    set category(index: number) {
-        this._category(index);
+    set category(value: Array<number>) {
+        this._category(value);
     }
 
     get nickname(): string {
@@ -490,7 +783,19 @@ class PartyPokemon implements Saveable {
         return this._displayName();
     }
 
-    get megaStone(): MegaStone {
-        return this._megaStone();
+    get shadow(): GameConstants.ShadowStatus {
+        return this._shadow();
+    }
+
+    set shadow(value: GameConstants.ShadowStatus) {
+        this._shadow(value);
+    }
+
+    get showShadowImage(): boolean {
+        return this._showShadowImage();
+    }
+
+    set showShadowImage(value: boolean) {
+        this._showShadowImage(value);
     }
 }

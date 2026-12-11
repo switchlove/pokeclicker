@@ -1,7 +1,5 @@
-///<reference path="../Battle.ts"/>
 class TemporaryBattleBattle extends Battle {
 
-    static battle: TemporaryBattle;
     static index: KnockoutObservable<number> = ko.observable(0);
     static totalPokemons: KnockoutObservable<number> = ko.observable(0);
 
@@ -19,11 +17,12 @@ class TemporaryBattleBattle extends Battle {
 
 
     public static defeatPokemon() {
-        if (!TemporaryBattleBattle.battle.optionalArgs.isTrainerBattle) {
+        const enemyPokemon = super.enemyPokemon();
+        if (!TemporaryBattleBattle.battle.optionalArgs.isTrainerBattle || enemyPokemon.shadow == GameConstants.ShadowStatus.Shadow) {
             // Attempting to catch Pokemon
-            const enemyPokemon = super.enemyPokemon();
             const isShiny: boolean = enemyPokemon.shiny;
-            const pokeBall: GameConstants.Pokeball = App.game.pokeballs.calculatePokeballToUse(enemyPokemon.id, isShiny);
+            const isShadow: boolean = enemyPokemon.shadow == GameConstants.ShadowStatus.Shadow;
+            const pokeBall: GameConstants.Pokeball = App.game.pokeballs.calculatePokeballToUse(enemyPokemon.id, isShiny, isShadow, enemyPokemon.encounterType);
             if (pokeBall !== GameConstants.Pokeball.None) {
                 this.prepareCatch(enemyPokemon, pokeBall);
                 setTimeout(
@@ -76,4 +75,12 @@ class TemporaryBattleBattle extends Battle {
     public static pokemonsUndefeatedComputable: KnockoutComputed<number> = ko.pureComputed(() => {
         return TemporaryBattleBattle.totalPokemons() - TemporaryBattleBattle.index();
     })
+
+    static get battle(): TemporaryBattle {
+        return TemporaryBattleRunner.battleObservable();
+    }
+
+    static set battle(battle: TemporaryBattle) {
+        TemporaryBattleRunner.battleObservable(battle);
+    }
 }

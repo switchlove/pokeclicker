@@ -1,5 +1,3 @@
-/// <reference path="./GameConstants.d.ts" />
-
 class Update implements Saveable {
     defaults: Record<string, any>;
     saveKey = 'update';
@@ -80,13 +78,6 @@ class Update implements Saveable {
                     saveData.quests.questList[index].initial = 0;
                 }
             });
-
-            // If player has defeated the Hoenn Champion, start the deoxys quest line
-            saveData.badgeCase = saveData.badgeCase || [];
-            // Not using game constants incase the value isn't 39 in the future
-            if (saveData.badgeCase[39]) {
-                Update.startQuestLine(saveData, 'Mystery of Deoxys');
-            }
         },
 
         '0.5.0': ({ playerData }) => {
@@ -357,7 +348,7 @@ class Update implements Saveable {
                     title: 'Active Challenge Mode?',
                     message: `Do you want to activate No Protein challenge mode?
 
-                    <button class="btn btn-block btn-danger" onclick="App.game.challenges.list.disableProteins.activate();" data-dismiss="toast">Activate</button>`,
+                    <button class="btn btn-block btn-danger" onclick="App.game.challenges.list.disableVitamins.activate();" data-dismiss="toast">Activate</button>`,
                     timeout: GameConstants.HOUR,
                 });
             }
@@ -516,11 +507,13 @@ class Update implements Saveable {
 
             setTimeout(async () => {
                 // Check if player wants to activate the new challenge modes
-                if (!await Notifier.confirm({ title: 'Regional Attack Debuff (recommended)', message: 'New challenge mode added Regional Attack Debuff.\n\nLowers Pokémon attack based on native region and highest reached region.\n\nThis is the default and recommended way to play, but is now an optional challenge.\n\nPlease choose if you would like this challenge mode to be enabled or disabled (cannot be re-enabled later)', confirm: 'enable', cancel: 'disable' })) {
-                    App.game.challenges.list.regionalAttackDebuff.disable();
+                const debuffChallengeState = Notifier.confirm({ title: 'Regional Attack Debuff (recommended)', message: 'New challenge mode added: Regional Attack Debuff.\n\nLowers Pokémon attack based on native region and highest reached region.\n\nThis is the default and recommended way to play, but is now an optional challenge.\n\nPlease choose if you would like this challenge mode to be enabled or disabled (cannot be re-enabled later)', confirm: 'Disable', cancel: 'Enable' });
+                const pokedexChallengeState = Notifier.confirm({ title: 'Require Complete Pokédex (recommended)', message: 'New challenge mode added: Require Complete Pokédex.\n\nRequires a complete regional pokédex before moving on to the next region.\n\nThis is the default and recommended way to play, but is now an optional challenge.\n\nPlease choose if you would like this challenge mode to be enabled or disabled (cannot be re-enabled later)', confirm: 'Disable' , cancel: 'Enable' });
+                if (await debuffChallengeState) {
+                    App.game.challenges.list.regionalAttackDebuff.disable(false);
                 }
-                if (!await Notifier.confirm({ title: 'Require Complete Pokédex (recommended)', message: 'New challenge mode added Require Complete Pokédex.\n\nRequires a complete regional pokédex before moving on to the next region.\n\nThis is the default and recommended way to play, but is now an optional challenge.\n\nPlease choose if you would like this challenge mode to be enabled or disabled (cannot be re-enabled later)', confirm: 'enable', cancel: 'disable' })) {
-                    App.game.challenges.list.requireCompletePokedex.disable();
+                if (await pokedexChallengeState) {
+                    App.game.challenges.list.requireCompletePokedex.disable(false);
                 }
             }, GameConstants.SECOND);
         },
@@ -1558,6 +1551,1407 @@ class Update implements Saveable {
                     starter[8] = 2;
                 }
             }
+
+        },
+
+        '0.10.5': ({ playerData, saveData, settingsData }) => {
+            // Red temporary battle
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 28);
+            // Magikarp Jump Temp Battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 160);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 161);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 162);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 163);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 164);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 165);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 166);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 167);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 168);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 169);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 170);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 171);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 172);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 173);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 174);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 175);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 176);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 177);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 178);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 179);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 180);
+
+            // Rotate form IDs
+            const formIDs = [
+                // Butterfree (Gigantamax before others)
+                [12.01, 12.02, 12.03, 12.04],
+                //Pikachu (Put World Cap after Alola Cap, Gigantamax after Partner Cap)
+                [25.07, 25.08, 25.09, 25.10, 25.11, 25.12],
+                [25.09, 25.10, 25.11, 25.12, 25.13, 25.14],
+            ];
+
+            formIDs.forEach(list => Update.rotatePokemonIDs(saveData, list));
+
+            // Move IDs from .x to .0x for consistency
+            const consistentIDs = [
+                [1.1, 1.01],
+                [1.2, 1.02],
+                [1.3, 1.03],
+                [2.1, 2.01],
+                [2.2, 2.02],
+                [2.3, 2.03],
+                [3.1, 3.03],
+                [3.2, 3.04],
+                [3.3, 3.05],
+                [4.1, 4.01],
+                [5.1, 5.01],
+                [6.1, 6.04],
+                [7.1, 7.01],
+                [8.1, 8.01],
+                [9.1, 9.03],
+                [21.1, 21.01],
+                [52.01, 52.02],
+                [52.2, 52.03],
+                [77.1, 77.01],
+                [78.1, 78.01],
+                [79.1, 79.01],
+                [80.1, 80.02],
+                [83.1, 83.01],
+                [110.01, 110.02],
+                [110.1, 110.01],
+                [122.1, 122.01],
+                [133.1, 133.02],
+                [143.1, 143.02],
+                [144.1, 144.01],
+                [145.1, 145.01],
+                [146.1, 146.01],
+                [150.1, 150.03],
+                [172.1, 172.01],
+                [175.1, 175.01],
+                [175.2, 175.02],
+                [176.1, 176.01],
+                [199.1, 199.01],
+                [208.1, 208.02],
+                [222.1, 222.01],
+                [251.1, 251.02],
+                [251.2, 251.01],
+                [263.1, 263.01],
+                [264.1, 264.01],
+                [351.1, 351.01],
+                [351.2, 351.02],
+                [351.3, 351.03],
+                [386.1, 386.01],
+                [386.2, 386.02],
+                [386.3, 386.03],
+                [412.1, 412.01],
+                [412.2, 412.02],
+                [413.1, 413.01],
+                [413.2, 413.02],
+                [421.1, 421.01],
+                [422.1, 422.01],
+                [423.1, 423.01],
+                [446.1, 446.01],
+                [468.1, 468.01],
+                [479.1, 479.01],
+                [479.2, 479.02],
+                [479.3, 479.03],
+                [479.4, 479.04],
+                [479.5, 479.05],
+                [479.6, 479.06],
+                [487.1, 487.01],
+                [492.1, 492.01],
+                [554.1, 554.01],
+                [555.1, 555.01],
+                [555.2, 555.02],
+                [555.3, 555.03],
+                [562.1, 562.01],
+                [618.1, 618.01],
+                [641.1, 641.01],
+                [642.1, 642.01],
+                [645.1, 645.01],
+                [646.1, 646.01],
+                [646.2, 646.02],
+                [647.1, 647.01],
+                [648.1, 648.01],
+                [681.1, 681.01],
+                [710.1, 710.01],
+                [710.2, 710.02],
+                [710.3, 710.03],
+                [711.1, 711.01],
+                [711.2, 711.02],
+                [711.3, 711.03],
+                [791.1, 791.01],
+                [792.1, 792.01],
+                [801.1, 801.01],
+                [845.1, 845.01],
+                [845.2, 845.02],
+                [849.1, 849.01],
+                [869.01, -869.01],
+                [869.02, -869.02],
+                [869.03, -869.03],
+                [869.04, -869.04],
+                [869.05, -869.05],
+                [869.06, -869.06],
+                [869.07, -869.07],
+                [869.08, -869.08],
+                [869.11, -869.11],
+                [869.12, -869.12],
+                [869.13, -869.13],
+                [869.14, -869.14],
+                [869.15, -869.15],
+                [869.16, -869.16],
+                [869.17, -869.17],
+                [869.18, -869.18],
+                [869.21, -869.21],
+                [869.22, -869.22],
+                [869.23, -869.23],
+                [869.24, -869.24],
+                [869.25, -869.25],
+                [869.26, -869.26],
+                [869.27, -869.27],
+                [869.28, -869.28],
+                [869.31, -869.31],
+                [869.32, -869.32],
+                [869.33, -869.33],
+                [869.34, -869.34],
+                [869.35, -869.35],
+                [869.36, -869.36],
+                [869.37, -869.37],
+                [869.38, -869.38],
+                [869.41, -869.41],
+                [869.42, -869.42],
+                [869.43, -869.43],
+                [869.44, -869.44],
+                [869.45, -869.45],
+                [869.46, -869.46],
+                [869.47, -869.47],
+                [869.48, -869.48],
+                [869.51, -869.51],
+                [869.52, -869.52],
+                [869.53, -869.53],
+                [869.54, -869.54],
+                [869.55, -869.55],
+                [869.56, -869.56],
+                [869.57, -869.57],
+                [869.58, -869.58],
+                [869.61, -869.61],
+                [869.62, -869.62],
+                [869.63, -869.63],
+                [869.64, -869.64],
+                [869.65, -869.65],
+                [869.66, -869.66],
+                [869.67, -869.67],
+                [869.68, -869.68],
+                [-869.01, 869.06],
+                [-869.02, 869.07],
+                [-869.03, 869.04],
+                [-869.04, 869.01],
+                [-869.05, 869.02],
+                [-869.06, 869.08],
+                [-869.07, 869.03],
+                [-869.08, 869.05],
+                [-869.11, 869.16],
+                [-869.12, 869.17],
+                [-869.13, 869.14],
+                [-869.14, 869.11],
+                [-869.15, 869.12],
+                [-869.16, 869.18],
+                [-869.17, 869.13],
+                [-869.18, 869.15],
+                [-869.21, 869.26],
+                [-869.22, 869.27],
+                [-869.23, 869.24],
+                [-869.24, 869.21],
+                [-869.25, 869.22],
+                [-869.26, 869.28],
+                [-869.27, 869.23],
+                [-869.28, 869.25],
+                [-869.31, 869.36],
+                [-869.32, 869.37],
+                [-869.33, 869.34],
+                [-869.34, 869.31],
+                [-869.35, 869.32],
+                [-869.36, 869.38],
+                [-869.37, 869.33],
+                [-869.38, 869.35],
+                [-869.41, 869.46],
+                [-869.42, 869.47],
+                [-869.43, 869.44],
+                [-869.44, 869.41],
+                [-869.45, 869.42],
+                [-869.46, 869.48],
+                [-869.47, 869.43],
+                [-869.48, 869.45],
+                [-869.51, 869.56],
+                [-869.52, 869.57],
+                [-869.53, 869.54],
+                [-869.54, 869.51],
+                [-869.55, 869.52],
+                [-869.56, 869.58],
+                [-869.57, 869.53],
+                [-869.58, 869.55],
+                [-869.61, 869.66],
+                [-869.62, 869.67],
+                [-869.63, 869.64],
+                [-869.64, 869.61],
+                [-869.65, 869.62],
+                [-869.66, 869.68],
+                [-869.67, 869.63],
+                [-869.68, 869.65],
+                [875.1, 875.01],
+                [876.1, 876.01],
+                [877.1, 877.01],
+                [888.1, 888.01],
+                [889.1, 889.01],
+                [892.1, 892.01],
+                [893.1, 893.01],
+                [898.1, 898.01],
+                [898.2, 898.02],
+            ];
+
+            consistentIDs.forEach(([oldID, newID]) => {
+                // Update all the Pokemon IDs
+                Update.updatePokemonId(saveData, oldID, newID);
+            });
+
+            // Update proteins → vitamins
+            saveData.challenges.list.disableVitamins = saveData.challenges.list.disableProteins || false;
+            saveData.statistics.totalVitaminsObtained = saveData.statistics.totalProteinsObtained || 0;
+            saveData.statistics.totalVitaminsPurchased = saveData.statistics.totalProteinsPurchased || 0;
+            // Delete our old statistics
+            delete saveData.statistics.totalProteinsObtained;
+            delete saveData.statistics.totalProteinsPurchased;
+
+            // Update Vitamins used
+            saveData.party.caughtPokemon.forEach(p => {
+                // Check Proteins used
+                if (p[2]) {
+                    // Update Proteins used
+                    p[2] = {
+                        0: p[2],
+                    };
+                }
+            });
+
+            // Update our settings
+            settingsData.vitaminSort = settingsData.proteinSort;
+            settingsData.vitaminSortDirection = settingsData.proteinSortDirection;
+            settingsData.vitaminHideMaxedPokemon = settingsData.proteinHideMaxedPokemon;
+            settingsData.vitaminHideShinyPokemon = settingsData.proteinHideShinyPokemon;
+            settingsData.vitaminSearchFilter = settingsData.proteinSearchFilter;
+            settingsData.vitaminRegionFilter = settingsData.proteinRegionFilter;
+            settingsData.vitaminTypeFilter = settingsData.proteinTypeFilter;
+            // Delete old settings
+            delete settingsData.proteinSort;
+            delete settingsData.proteinSortDirection;
+            delete settingsData.proteinHideMaxedPokemon;
+            delete settingsData.proteinHideShinyPokemon;
+            delete settingsData.proteinSearchFilter;
+            delete settingsData.proteinRegionFilter;
+            delete settingsData.proteinTypeFilter;
+
+            // Fix Galar main story temp battles
+            const darkestDayQL = saveData.quests.questLines.find((q) => q.name == 'The Darkest Day');
+            if (darkestDayQL?.state < 2) {
+                // Fix temp battle indicies based on quest step.
+                if (darkestDayQL.quest <= 1) {
+                    saveData.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex('Bede 3')] = 0;
+                }
+                if (darkestDayQL.quest <= 3) {
+                    saveData.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex('Hop 6')] = 0;
+                }
+                if (darkestDayQL.quest <= 4) {
+                    saveData.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex('Hop 7')] = 0;
+                }
+                if (darkestDayQL.quest <= 17) {
+                    saveData.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex('Eternatus')] = 0;
+                }
+                if (darkestDayQL.quest <= 18) {
+                    saveData.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex('The Darkest Day')] = 0;
+                }
+            }
+            // Suicune Quest autostart for players too far in Legendary Beasts quest
+            const johtoBeastsQuestLine = saveData.quests.questLines.find((q) => q.name == 'The Legendary Beasts');
+            const johtoSuicuneQuestLine = saveData.quests.questLines.find((q) => q.name == 'Eusine\'s Chase');
+            if (johtoBeastsQuestLine?.state == 2 || (johtoBeastsQuestLine?.state == 1 && johtoBeastsQuestLine?.quest >= 4)) {
+                if (!johtoSuicuneQuestLine) {
+                // add to array
+                    saveData.quests.questLines.push({
+                        state: 1,
+                        name: 'Eusine\'s Chase',
+                        quest: 0,
+                    });
+                } else if (johtoSuicuneQuestLine.state == 0) {
+                // activate quest
+                    johtoSuicuneQuestLine.state = 1;
+                }
+            }
+            //Red Gyarados
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 22);
+        },
+
+        '0.10.6': ({ playerData, saveData }) => {
+            // Give the player any missing questline or temporary battle rewards
+            Update.giveMissingQuestLineProgressRewardPokemon(saveData, 'Unfinished Business', 8, 172.01);
+            Update.giveMissingQuestLineProgressRewardPokemon(saveData, 'Princess Diancie', 6, 681.01);
+            Update.giveMissingQuestLineProgressRewardPokemon(saveData, 'A Mystery Gift', 1, 801.01);
+            Update.giveMissingTempBattleRewardPokemon(saveData, 123, 25.14); // Ash Ketchum Pinkan
+            Update.giveMissingTempBattleRewardPokemon(saveData, 151, 25.08); // Ash Ketchum Alola
+            if (saveData.statistics.dungeonsCleared[157] > 0) { // Tower of Waters
+                Update.giveMissingPokemon(saveData, 892.01);
+            }
+
+            // Set 'Team Plasma Grunt 1' to 0 if quest step not completed
+            Update.fixTempBattleState(saveData, 64, 0, 'Quest for the DNA Splicers', 0);
+            // Set Cyrus as complete if 'A New World' completed
+            Update.fixTempBattleState(saveData, 57, 1, 'A New World', 3);
+        },
+
+        '0.10.7': ({ playerData, saveData }) => {
+            //JirachiQuest
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 40);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 41);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 42);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 43);
+        },
+
+        '0.10.8': ({ playerData, saveData }) => {
+            //Grand Duchess Diantha
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 129);
+        },
+
+        '0.10.9': ({ playerData, saveData }) => {
+
+            saveData.pokeballs.alreadyCaughtContagiousSelection = saveData.pokeballs.alreadyCaughtSelection;
+
+            //Hex Maniac Aster
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 112);
+
+            //ManaphyQuest
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 65);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 66);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 67);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 68);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 69);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 70);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 71);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 72);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 73);
+
+            //Marquis Grant
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 139);
+
+            //Latios Latias Quest
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 44);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 45);
+        },
+
+        '0.10.10': ({ playerData, saveData, settingsData }) => {
+            // Bill's Grandpa
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 12);
+
+            //Mega Manectric/Houndoom
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 144);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 145);
+
+            // Derive Trainer Id from linked Discord Id to preserve Enigma hints
+            if (saveData?.discord?.ID) {
+                const getDerivedTrainerId = (discordId: number) => {
+                    const MULTIPLIER = 9301;
+                    const OFFSET = 49297;
+                    const MOD = 233280;
+                    let val = (discordId * MULTIPLIER + OFFSET) % MOD;
+                    val = (val - OFFSET + MOD) % MOD;
+                    val = (val * 123901) % MOD;
+                    return val;
+                };
+                const trainerId = getDerivedTrainerId(saveData.discord.ID);
+                playerData.trainerId = trainerId.toString().padStart(6, '0');
+            }
+
+            // Delta Episode
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 115);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 116);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 117);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 118);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 119);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 120);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 121);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 122);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 123);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 124);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 125);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 126);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 127);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 128);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 129);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 130);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 131);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 132);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 133);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 134);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 135);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 136);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 137);
+
+            // Add Near Space dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 56);
+
+            // Mega Diancie
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 156);
+
+            // If Distortion World has been cleared and no Pokémon in our party has Pokérus, infect the first Pokémon in our party
+            if (saveData.statistics.dungeonsCleared[72] && !saveData.party.caughtPokemon.some(pokemon => pokemon[8] > 0)) {
+                saveData.party.caughtPokemon[0][8] = 2;
+            }
+
+            //Joey
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 31);
+        },
+
+        '0.10.11': ({ playerData, saveData, settingsData }) => {
+            // Hoenn Stone Shop fight
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 139);
+
+            // Updates Sorting
+            if (settingsData.hatcherySort > 5) {
+                settingsData.hatcherySort++;
+            }
+            if (settingsData.partySort > 5) {
+                settingsData.partySort++;
+            }
+            if (settingsData.vitaminSort > 5) {
+                settingsData.vitaminSort++;
+            }
+            if (settingsData.heldItemSort > 5) {
+                settingsData.heldItemSort++;
+            }
+            saveData.breeding.hatcheryHelpers?.forEach(helper => {
+                if (helper.sortOption > 5) {
+                    helper.sortOption++;
+                }
+            });
+
+            // Update categories and fix category filters
+            const max = saveData.categories.categories.length - 1;
+            saveData.categories.categories.forEach((c, id) => {
+                c.id = id;
+            });
+            if (settingsData.pokedexCategoryFilter > max) {
+                settingsData.pokedexCategoryFilter = -1;
+            }
+            if (settingsData.breedingCategoryFilter > max) {
+                settingsData.breedingCategoryFilter = -1;
+            }
+
+            // Reset Blue 5 to undefeated if he has been defeated before reaching the quest step to battle him
+            const teamRocketQuestLine = saveData.quests.questLines.find((q) => q.name == 'Team Rocket');
+            if (saveData.statistics.temporaryBattleDefeated[7]
+                && (teamRocketQuestLine?.state == 0 || (teamRocketQuestLine?.state == 1 && teamRocketQuestLine?.quest <= 2))
+            ) {
+                saveData.statistics.temporaryBattleDefeated[7] = 0;
+            }
+
+            // Add Phenac City Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 57);
+
+            // Add Pyrite Town Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 58);
+
+            // Add Pyrite Colosseum Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 59);
+
+            // Add Pyrite Blgd dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 60);
+
+            // Add Pyrite Cave dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 61);
+
+            // Add Relic Cave dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 62);
+
+            // Add Mt. Battle Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 63);
+
+            // Add The Under Subway dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 64);
+
+            // Add Cipher Lab Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 65);
+
+            // Add Realgam Tower Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 66);
+
+            // Add Realgam Colosseum Battles dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 67);
+
+            // Add Snagem Hideout dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 68);
+
+            // Add Deep Colosseum dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 69);
+
+            // Add Phenac Stadium dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 70);
+
+            // Add Under Colosseum dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 71);
+
+            // Add Orre Colosseum dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 72);
+
+            //Team Flare Grunt 1
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 114);
+
+            //Team Flare Grunt 2
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 115);
+
+            //Team Flare Lysandre
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 152);
+
+            //Team Flare Xerosic
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 153);
+
+            //Xerneas
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 154);
+
+            //Yveltal
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 155);
+
+            //Team Flare Boss Lysandre 1
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 156);
+
+            //Storyline AZ
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 166);
+
+            //Team Flare Boss Lysandre 2
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 178);
+
+            // Start Team Flare questline if player has beaten Sycamore 1 already
+            if (saveData.statistics.temporaryBattleDefeated[111]) {
+                Update.startQuestLine(saveData, 'A Beautiful World');
+            }
+
+            // Move pokeball selections onto new filters
+            saveData.pokeballFilters = {
+                list: [
+                    {
+                        name: 'Caught',
+                        options: { caught: true },
+                        ball: saveData.pokeballs?.alreadyCaughtSelection ?? GameConstants.Pokeball.None,
+                    },
+                    {
+                        name: 'Contagious',
+                        options: { pokerus: GameConstants.Pokerus.Contagious },
+                        ball: saveData.pokeballs?.alreadyCaughtContagiousSelection ?? GameConstants.Pokeball.None,
+                    },
+                    {
+                        name: 'Caught Shiny',
+                        options: { shiny: true, caughtShiny: true },
+                        ball: saveData.pokeballs?.alreadyCaughtShinySelection ?? GameConstants.Pokeball.Pokeball,
+                    },
+                    {
+                        name: 'New',
+                        options: { caught: false },
+                        ball: saveData.pokeballs?.notCaughtSelection ?? GameConstants.Pokeball.Pokeball,
+                    },
+                    {
+                        name: 'New Shiny',
+                        options: { shiny: true, caughtShiny: false },
+                        ball: saveData.pokeballs?.notCaughtShinySelection ?? GameConstants.Pokeball.Pokeball,
+                    },
+                ],
+            };
+
+            // Add Hisui Gyms
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 114);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 115);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 116);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 117);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 118);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 119);
+
+            //Primal Reversion battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 142);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 143);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 144);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 145);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 146);
+
+            // Mega Stones are items now!
+            // Give the player the Mega Stone if they own the Mega form or have the mega stone on the base form.
+            // Then delete the megaStone property on all caught pokemon.
+            const updateMegaStone = (megaStone: string, basePokemonId: number, megaPokemonId: number) => {
+                const basePokemon = saveData.party.caughtPokemon.find(p => p.id === basePokemonId);
+                const megaPokemon = saveData.party.caughtPokemon.find(p => p.id === megaPokemonId);
+                if (megaPokemon || (basePokemon?.[14])) {
+                    playerData._itemList[megaStone] = 1;
+                }
+            };
+
+            updateMegaStone('Abomasite', 460, 460.01); // Abomasnow
+            updateMegaStone('Absolite', 359, 359.01); // Absol
+            updateMegaStone('Aerodactylite', 142, 142.01); // Aerodactyl
+            updateMegaStone('Aggronite', 306, 306.01); // Aggron
+            updateMegaStone('Alakazite', 65, 65.01); // Alakazam
+            updateMegaStone('Ampharosite', 181, 181.01); // Ampharos
+            updateMegaStone('Audinite', 531, 531.01); // Audino
+            updateMegaStone('Beedrillite', 15, 15.01); // Beedrill
+            updateMegaStone('Cameruptite', 323, 323.01); // Camerupt
+            updateMegaStone('Diancite', 719, 719.01); // Diancie
+            updateMegaStone('Galladite', 475, 475.01); // Gallade
+            updateMegaStone('Garchompite', 445, 445.01); // Garchomp
+            updateMegaStone('Gardevoirite', 282, 282.01); // Gardevoir
+            updateMegaStone('Gengarite', 94, 94.01); // Gengar
+            updateMegaStone('Glalitite', 362, 362.01); // Glalie
+            updateMegaStone('Heracronite', 214, 214.01); // Heracross
+            updateMegaStone('Houndoominite', 229, 229.01); // Houndoom
+            updateMegaStone('Kangaskhanite', 115, 115.01); // Kangaskhan
+            updateMegaStone('Latiasite', 380, 380.01); // Latias
+            updateMegaStone('Latiosite', 381, 381.01); // Latios
+            updateMegaStone('Lopunnite', 428, 428.01); // Lopunny
+            updateMegaStone('Lucarionite', 448, 448.01); // Lucario
+            updateMegaStone('Manectite', 310, 310.01); // Manectric
+            updateMegaStone('Mawilite', 303, 303.01); // Mawile
+            updateMegaStone('Metagrossite', 376, 376.01); // Metagross
+            updateMegaStone('Meteorite', 384, 384.01); // Rayquaza
+            updateMegaStone('Pidgeotite', 18, 18.01); // Pidgeot
+            updateMegaStone('Sablenite', 302, 302.01); // Sableye
+            updateMegaStone('Salamencite', 373, 373.01); // Salamence
+            updateMegaStone('Sharpedonite', 319, 319.01); // Sharpedo
+            updateMegaStone('Slowbronite', 80, 80.01); // Slowbro
+            updateMegaStone('Steelixite', 208, 208.01); // Steelix
+            updateMegaStone('Tyranitarite', 248, 248.01); // Tyranitar
+
+            saveData.party.caughtPokemon.forEach(p => {
+                delete p[14]; // megaStone
+            });
+
+            // Hopo Berry
+            saveData.farming.mutations = Update.moveIndex(saveData.farming.mutations, 70);
+        },
+
+        '0.10.12': ({ playerData, saveData, settingsData }) => {
+            // Rename Unova's Quest for the DNA Splicers questline
+            saveData.quests.questLines.forEach(v => {
+                if (v.name === 'Quest for the DNA Splicers') {
+                    v.name = 'Hollow Truth and Ideals';
+                }
+            });
+
+            //Colosseum battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 48);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 49);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 50);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 51);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 52);
+
+            //Kalos Stone Salesman battle
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 147);
+
+            //Silvally Types
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 215);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 216);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 217);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 218);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 219);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 220);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 221);
+
+            // Adding Orre badges
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 45);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 46);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 47);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 48);
+
+            // Changing MissingResistant to match new default
+            if (settingsData['--missingResistant'] === '#ffffff') {
+                settingsData['--missingResistant'] = Settings.getSetting('--missingResistant').defaultValue;
+            }
+        },
+
+        '0.10.13': ({ playerData, saveData, settingsData }) => {
+            // Fix up any decoding errors from v0.10.12
+            const decodeStringsDeep = (obj) => {
+                Object.keys(obj).forEach(key => {
+                    if (typeof obj[key] === 'object' && obj[key] !== null) {
+                        decodeStringsDeep(obj[key]);
+                    }
+                    if (typeof obj[key] === 'string') {
+                        try {
+                            obj[key] = decodeURI(obj[key]);
+                        } catch (e) {
+                            console.warn('Unable to decode save file string', obj[key]);
+                        }
+                    }
+                });
+            };
+
+            // try and decode our data
+            decodeStringsDeep(saveData);
+            decodeStringsDeep(playerData);
+            decodeStringsDeep(settingsData);
+
+            // Fix up Zero's Ambition questline restarting
+            if (saveData.party.caughtPokemon.find(p => p.id === 487)) { // If Giratina Altered caught
+                const zeroQuestLine = saveData.quests.questLines.find(q => q.name === 'Zero\'s Ambition');
+                if (zeroQuestLine) {
+                    zeroQuestLine.state = 2;
+                }
+            } else if (saveData.statistics.temporaryBattleDefeated[83] >= 1) { // If zero temp battle defeated
+                const zeroQuestLine = saveData.quests.questLines.find(q => q.name === 'Zero\'s Ambition');
+                if (zeroQuestLine) {
+                    zeroQuestLine.state = 1;
+                    zeroQuestLine.quest = 14;
+                    zeroQuestLine.initial = 0;
+                }
+            }
+
+            // Fix up Zero's Ambition questline starting early
+            const zeroQuestLine = saveData.quests.questLines.find(q => q.name === 'Zero\'s Ambition');
+            if (zeroQuestLine && zeroQuestLine.state === 1) {
+                // Quest is started, check if the player has the rquirements for starting the quest
+                const caughtUxie = saveData.party.caughtPokemon.find(p => p.id === 480);
+                const caughtMesprit = saveData.party.caughtPokemon.find(p => p.id === 481);
+                const caughtAzelf = saveData.party.caughtPokemon.find(p => p.id === 482);
+                const hasSinnohChampionBadge = !!saveData.badgeCase[61];
+                // If any of these requirements are not met, reset the questline
+                if (!caughtUxie || !caughtMesprit || !caughtAzelf || !hasSinnohChampionBadge) {
+                    zeroQuestLine.state = 0;
+                    zeroQuestLine.quest = 0;
+                    zeroQuestLine.initial = 0;
+                }
+            }
+        },
+
+        '0.10.14': ({ playerData, saveData, settingsData }) => {
+
+            // Hoopa battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 167);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 168);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 169);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 170);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 171);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 172);
+
+            // Add XD dungeons
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 73);
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 74);
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 75);
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 76);
+
+            // Update Mewtwo Strikes Back! event
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 12);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 12);
+
+            // Add XD Temp Battles
+
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 54);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 55);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 56);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 57);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 58);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 59);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 60);
+
+            // Add Mega Mewtwo battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 205);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 206);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 207);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 208);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 209);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 210);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 211);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 212);
+
+            // Max Raids
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 340);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 341);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 342);
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 189);
+
+            // ZCrystals
+            const crystalOrder = [
+                'Normalium Z',
+                'Fightinium Z',
+                'Waterium Z',
+                'Firium Z',
+                'Grassium Z',
+                'Rockium Z',
+                'Electrium Z',
+                'Ghostium Z',
+                'Darkinium Z',
+                'Dragonium Z',
+                'Fairium Z',
+                'Groundium Z',
+            ];
+            const crystalFirstID = 88;
+            crystalOrder.forEach((crystalName, rid) => {
+                if (!!saveData.badgeCase[crystalFirstID + rid]) {
+                    playerData._itemList[crystalName] = 1;
+                }
+            });
+
+            // Fixing Silvally item amounts
+            Object.keys(playerData._itemList).filter(itemName => itemName.includes('Memory_Silvally')).forEach(itemName => playerData._itemList[itemName] = Math.min(1, playerData._itemList[itemName]));
+
+            //Replace Blaze Cassette with Magma Stone
+            saveData.oakItems.Magma_Stone = saveData.oakItems.Blaze_Cassette;
+            delete saveData.oakItems.Blaze_Cassette;
+
+            // Snover Berry
+            saveData.farming.berryList = Update.moveIndex(saveData.farming.berryList, 54);
+            saveData.farming.unlockedBerries = Update.moveIndex(saveData.farming.unlockedBerries, 54);
+            saveData.farming.mutations = Update.moveIndex(saveData.farming.mutations, 50);
+            saveData.statistics.berriesHarvested = Update.moveIndex(saveData.statistics.berriesHarvested, 54);
+            saveData.statistics.berriesObtained = Update.moveIndex(saveData.statistics.berriesObtained, 54);
+            saveData.farming.plotList.forEach(p => {
+                if (p.berry >= 54) {
+                    p.berry++;
+                }
+            });
+
+            // Add milestone for Vivillon (Poké Ball) if the quest is complete.
+            const vivillonQuestLine = saveData.quests.questLines.find((q) => q.name == 'The Great Vivillon Hunt!');
+            if (saveData.battleFrontier?.milestones && vivillonQuestLine?.state == 2) {
+                saveData.battleFrontier.milestones.push([666, 'Vivillon (Poké Ball)']);
+            }
+
+            // Add Paldea Gyms
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 120);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 121);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 122);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 123);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 124);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 125);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 126);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 127);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 128);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 129);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 130);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 131);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 132);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 133);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 134);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 135);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 136);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 137);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 138);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 139);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 140);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 141);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 142);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 143);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 144);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 145);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 146);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 147);
+            saveData.statistics.gymsDefeated = Update.moveIndex(saveData.statistics.gymsDefeated, 148);
+
+            // Remove Orre Colosseum Dungeon
+            saveData.statistics.dungeonsCleared.splice(73, 1);
+
+            // Adding Orre XD badges
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 49);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 50);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 51);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 52);
+            saveData.badgeCase = Update.moveIndex(saveData.badgeCase, 53);
+
+            // Reset Red temp battle
+            saveData.statistics.temporaryBattleDefeated[31] = 0;
+
+        },
+
+        '0.10.16': ({ saveData, settingsData }) => {
+
+            // Fix None category color being incomplete
+            if (saveData.categories.categories[0].color === '#333') {
+                saveData.categories.categories[0].color = '#333333';
+            }
+
+            // ClearBattleFrontier → ClearBattleFrontierQuest
+            saveData.quests.questList = saveData.quests.questList?.map(q => {
+                if (q.name == 'ClearBattleFrontier') {
+                    q.name = 'ClearBattleFrontierQuest';
+                }
+                return q;
+            }) || [];
+
+            // Add Genesect Quest Battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 122);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 123);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 124);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 125);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 126);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 127);
+
+            // Remove erroneous BreedingFilter search setting
+            delete settingsData[''];
+
+            // Remove Z Crystal gyms and badges (remove furthest down the index first as to not get confused by index numbers)
+            // Mina\'s Trial
+            saveData.statistics.gymsDefeated.splice(88, 1);
+            // Vast Poni Canyon Trial
+            saveData.statistics.gymsDefeated.splice(87, 1);
+            // Acerola\'s Trial
+            saveData.statistics.gymsDefeated.splice(85, 1);
+            // Sophocles\' Trial
+            saveData.statistics.gymsDefeated.splice(84, 1);
+            // Mallow\'s Trial
+            saveData.statistics.gymsDefeated.splice(82, 1);
+            // Kiawe\'s Trial
+            saveData.statistics.gymsDefeated.splice(81, 1);
+            // Lana\'s Trial
+            saveData.statistics.gymsDefeated.splice(80, 1);
+            // Ilima\'s Trial
+            saveData.statistics.gymsDefeated.splice(78, 1);
+            // FairiumZ
+            saveData.badgeCase.splice(103, 1);
+            // DragoniumZ
+            saveData.badgeCase.splice(102, 1);
+            // GhostiumZ
+            saveData.badgeCase.splice(100, 1);
+            // ElectriumZ
+            saveData.badgeCase.splice(99, 1);
+            // GrassiumZ
+            saveData.badgeCase.splice(97, 1);
+            // FiriumZ
+            saveData.badgeCase.splice(96, 1);
+            // WateriumZ
+            saveData.badgeCase.splice(95, 1);
+            // NormaliumZ
+            saveData.badgeCase.splice(93, 1);
+
+            // Santa Jynx TempBattles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 15);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 15);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 15);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 15);
+
+            // Fix Hopo berry visible in berrydex when not available
+            saveData.farming.mutations[71] = false;
+        },
+
+        '0.10.17': ({ saveData }) => {
+            // Fix Anomaly Mewtwo 5 if the quest is not completed.
+            if (saveData.quests.questLines.find(ql => ql.name === 'An Unrivaled Power')?.state < 2) {
+                saveData.statistics.temporaryBattleDefeated[223] = 0;
+            }
+        },
+
+        '0.10.18': ({ playerData, saveData, settingsData }) => {
+            // Actually fix Anomaly Mewtwo 5 if the quest is not completed.
+            if ((saveData.quests.questLines.find(ql => ql.name === 'An Unrivaled Power')?.state ?? 0) !== 2) {
+                saveData.statistics.temporaryBattleDefeated[223] = 0;
+            }
+
+            // Give the player Fairy Feathers in place of Pink Bows
+            playerData._itemList.Fairy_Feather = playerData._itemList.Pink_Bow || 0;
+            delete playerData._itemList.Pink_Bow;
+
+            // Update pokemon held item Pink Bow -> Fairy Feather
+            saveData.party.caughtPokemon.forEach(p => {
+                if (p[10] === 'Pink_Bow') {
+                    p[10] = 'Fairy_Feather';
+                }
+            });
+
+            // ID to itemName interface
+            const converter = {
+                1 : 'Rare_bone', 2 : 'Star_piece', 3 : 'Revive', 4 : 'Max_revive', 5 : 'Iron_ball', 6 : 'Heart_scale', 7 : 'Light_clay', 8 : 'Odd_keystone', 9 : 'Hard_stone', 10 : 'Oval_stone', 11 : 'Everstone', 12 : 'Smooth_rock', 13 : 'Heat_rock', 14 : 'Icy_rock', 15 : 'Damp_rock',
+                100 : 'Draco_plate', 101 : 'Dread_plate', 102 : 'Earth_plate', 103 : 'Fist_plate', 104 : 'Flame_plate', 105 : 'Icicle_plate', 106 : 'Insect_plate', 107 : 'Iron_plate', 108 : 'Meadow_plate', 109 : 'Mind_plate', 110 : 'Sky_plate', 111 : 'Splash_plate', 112 : 'Spooky_plate', 113 : 'Stone_plate', 114 : 'Toxic_plate', 115 : 'Zap_plate', 116 : 'Pixie_plate',
+                200 : 'Helix_fossil', 201 : 'Dome_fossil', 202 : 'Old_amber', 203 : 'Root_fossil', 204 : 'Claw_fossil', 205 : 'Armor_fossil', 206 : 'Skull_fossil', 207 : 'Cover_fossil', 208 : 'Plume_fossil', 209 : 'Jaw_fossil', 210 : 'Sail_fossil', 211 : 'Fossilized_bird', 212 : 'Fossilized_fish', 213 : 'Fossilized_drake', 214 : 'Fossilized_dino',
+                300 : 'Fire_stone', 301 : 'Water_stone', 302 : 'Thunder_stone', 303 : 'Leaf_stone', 304 : 'Moon_stone', 305 : 'Sun_stone', 306 : 'Shiny_stone', 307 : 'Dusk_stone', 308 : 'Dawn_stone', 309 : 'Ice_stone',
+                400 : 'Red_shard', 401 : 'Yellow_shard', 402 : 'Green_shard', 403 : 'Blue_shard', 404 : 'Grey_shard', 405 : 'Purple_shard', 406 : 'Ochre_shard', 407 : 'Black_shard', 408 : 'Crimson_shard', 409 : 'Lime_shard', 410 : 'White_shard', 411 : 'Pink_shard', 412 : 'Cyan_shard', 413 : 'Rose_shard', 414 : 'Brown_shard',
+                500 : 'Aerodactylite', 501 : 'Mawilite', 502 : 'Sablenite',
+            };
+            // Port player.mineInventory to player.itemList
+            const sellLocks = (saveData.underground.sellLocks = {});
+            playerData.mineInventory.forEach(it => {
+                if (!converter[it.id]) {
+                    return console.error(`${it.name} is not a valid item to store.`);
+                }
+                playerData._itemList[converter[it.id]] = (playerData._itemList[converter[it.id]] || 0) + it.amount;
+                sellLocks[converter[it.id]] = it.sellLocked;
+            });
+
+            // Update sort settings to make room for new attack at lv 100 sort option
+            ['hatcherySort', 'partySort', 'vitaminSort', 'heldItemSort', 'consumableSort']
+                .forEach((sortSetting) => {
+                    if (settingsData[sortSetting] >= 5) {
+                        settingsData[sortSetting]++;
+                    }
+                });
+            // Sort by attack -> sort by attack at lv100
+            if (settingsData.hatcherySort == 2) {
+                settingsData.hatcherySort = 5;
+            }
+            // Update hatchery helper sorting
+            saveData.breeding.hatcheryHelpers?.forEach(helper => {
+                if (helper.sortOption >= 5) {
+                    // Move index
+                    helper.sortOption++;
+                } else if (helper.sortOption == 2) {
+                    // Sort by attack -> sort by attack at lv100
+                    helper.sortOption = 5;
+                }
+            });
+
+            // Fix pokerus status for party members infected via shop eggs
+            saveData.party.caughtPokemon.forEach(pokemon => {
+                // PartyPokemonSaveKeys.pokerus and .breeding
+                if (pokemon[8] === GameConstants.Pokerus.Infected && !pokemon[4]) {
+                    pokemon[8] = GameConstants.Pokerus.Contagious;
+                }
+            });
+
+            // Preserve bottom-to-top catch filter priority for existing players
+            settingsData['catchFilters.invertPriorityOrder'] = true;
+        },
+
+        '0.10.19': ({ playerData, saveData, settingsData }) => {
+            // Update hatchery helper sorting (again)
+            saveData.breeding.hatcheryHelpers?.forEach(helper => {
+                if (helper.sortOption == 2) {
+                    // Sort by attack -> sort by attack at lv100
+                    helper.sortOption = 5;
+                }
+            });
+        },
+
+        '0.10.20': ({ playerData, saveData, settingsData }) => {
+            // Add Olivine Lighthouse dungeon
+            saveData.statistics.dungeonsCleared = Update.moveIndex(saveData.statistics.dungeonsCleared, 29);
+
+            if (saveData.badgeCase[17]) {
+                Update.startQuestLine(saveData, 'The Sick Ampharos');
+            }
+
+            // Multicategory pokemon
+            saveData.party.caughtPokemon.forEach(pokemon => {
+                pokemon[6] = [pokemon[6] ?? 0];
+            });
+
+            // Add Alola story battles
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 225);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 227);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 228);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 229);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 230);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 236);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 237);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 242);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 243);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 244);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 245);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 248);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 249);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 250);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 251);
+            saveData.statistics.temporaryBattleDefeated = Update.moveIndex(saveData.statistics.temporaryBattleDefeated, 262);
+            // Reset temporary battles important to story
+            saveData.statistics.temporaryBattleDefeated[247] = 0; // Gladion 2
+            saveData.statistics.temporaryBattleDefeated[252] = 0; // Necrozma
+            saveData.statistics.temporaryBattleDefeated[253] = 0; // Ultra Megalopolis
+            saveData.statistics.temporaryBattleDefeated[261] = 0; // Gladion 3
+            // Reset questline Eater of Light if it exists in the save
+            const eaterID = saveData.quests.questLines.findIndex(ql => ql.name == 'Eater of Light');
+            if (eaterID > -1) {
+                saveData.quests.questLines.splice(eaterID, 1);
+            }
+            // Reset/Remove questline Mina\'s Trial if in the save
+            const minaID = saveData.quests.questLines.findIndex(ql => ql.name == 'Mina\'s Trial');
+            if (minaID > -1) {
+                saveData.quests.questLines.splice(minaID, 1);
+            }
+            // Reset Mina\'s Trial temporary battles
+            saveData.statistics.temporaryBattleDefeated[254] = 0;
+            saveData.statistics.temporaryBattleDefeated[255] = 0;
+            saveData.statistics.temporaryBattleDefeated[256] = 0;
+            saveData.statistics.temporaryBattleDefeated[257] = 0;
+            saveData.statistics.temporaryBattleDefeated[258] = 0;
+            saveData.statistics.temporaryBattleDefeated[259] = 0;
+            saveData.statistics.temporaryBattleDefeated[260] = 0;
+            // Start Alola story quests if player has beaten temp battles already
+            // Hau 1
+            if (saveData.statistics.temporaryBattleDefeated[224]) {
+                Update.startQuestLine(saveData, 'Welcome to Paradise, Cousin!');
+            }
+            /* Uncomment and move once Z-Moves are ready
+            // Give Z-Power_Ring key item if Hau 2 defeated
+            if (saveData.statistics.temporaryBattleDefeated[226]) {
+                saveData.keyItems['Z-Power_Ring'] = true;
+                KeyItemController.showGainModal(KeyItemType['Z-Power_Ring']);
+            }*/
+            // Sina and Dexio
+            if (saveData.statistics.temporaryBattleDefeated[232] && saveData.statistics.temporaryBattleDefeated[233]) {
+                Update.startQuestLine(saveData, 'Symbiotic Relations');
+            }
+            // Hau 5
+            if (saveData.statistics.temporaryBattleDefeated[241]) {
+                Update.startQuestLine(saveData, 'Child of the Stars');
+            }
+
+            // Reimburse Survey Efficiency upgrade
+            const surveyEfficiencyLevel = saveData.underground.upgrades.Survey_Efficiency;
+            if (surveyEfficiencyLevel) {
+                const surveyEfficiencyCost = GameHelper.createArray(100, 400, 100);
+                const investedDiamonds = surveyEfficiencyCost.slice(0, surveyEfficiencyLevel).reduce((acc, cur) => acc + cur, 0);
+                saveData.wallet.currencies[GameConstants.Currency.diamond] += investedDiamonds;
+            }
+
+            // The NewYLayer upgrades has been refactored to Items_All, copy the level
+            saveData.underground.upgrades.Items_All = saveData.underground.upgrades.NewYLayer;
+        },
+
+        '0.10.21': ({ playerData, saveData, settingsData }) => {
+            // Rename settings to match pokedex filter name convention
+            settingsData.breedingType1Filter = settingsData.breedingTypeFilter1;
+            delete settingsData.breedingTypeFilter1;
+            settingsData.breedingType2Filter = settingsData.breedingTypeFilter2;
+            delete settingsData.breedingTypeFilter2;
+            // Rename settings to accurately describe purpose
+            settingsData.pokedexCaughtFilter = settingsData.pokedexShinyFilter;
+            delete settingsData.pokedexShinyFilter;
+            settingsData.breedingDisplayTextSetting = settingsData.breedingDisplayFilter;
+            delete settingsData.breedingDisplayFilter;
+
+            // Update breeding filters to use numeric values
+            ['breedingCategoryFilter', 'breedingShinyFilter', 'breedingType1Filter', 'breedingType2Filter', 'breedingRegionFilter', 'breedingPokerusFilter', 'breedingRegionalAttackDebuffSetting']
+                .forEach((filter) => {
+                    const convertedValue = Number.parseInt(settingsData[filter]);
+                    if (!Number.isNaN(convertedValue)) {
+                        settingsData[filter] = convertedValue;
+                    } else {
+                        delete settingsData[filter];
+                    }
+                });
+            // Update breedingHideAltFilter to use actual booleans
+            settingsData.breedingHideAltFilter = settingsData.breedingHideAltFilter === 'true';
+            // Update breeding type filters to use null for 'any type', matching the pokedex filters
+            if (settingsData.breedingType1Filter == -2) {
+                settingsData.breedingType1Filter = null;
+            }
+            if (settingsData.breedingType2Filter == -2) {
+                settingsData.breedingType2Filter = null;
+            }
+            // Pokémon Center renamed
+            if (playerData._townName == 'Route 3 Pokémon Center') {
+                playerData._townName = 'Route 4 Pokémon Center';
+            }
+
+            // Fix all weird amounts of Pokéballs
+            saveData.pokeballs.pokeballs = saveData.pokeballs.pokeballs.map(n => Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, n)));
+
+            // Fix pokemon multi-category bug from 0.10.20 update for very old files
+            saveData.party.caughtPokemon.forEach(pokemon => {
+                if (!Array.isArray(pokemon[6])) {
+                    pokemon[6] = [pokemon[6] ?? 0];
+                }
+            });
+
+            // Reset settings that the player shouldn't have access to yet but might have been
+            // set as default from a different file
+            if (playerData.highestRegion < 5) { // Kalos
+                settingsData.pokedexUniqueTransformationFilter = 'all';
+                settingsData.breedingUniqueTransformationFilter = 'all';
+            }
+            if (!saveData.challenges.list.regionalAttackDebuff) {
+                settingsData.breedingRegionalAttackDebuffSetting = '-1';
+            }
+        },
+
+        '0.10.22': ({ playerData, saveData, settingsData }) => {
+            // Reimburse and reset the underground upgrades
+            const upgradeCostMap = {
+                'Energy_Max': GameHelper.createArray(50, 500, 50),
+                'Items_Max': GameHelper.createArray(200, 800, 200),
+                'Items_Min': GameHelper.createArray(500, 5000, 1500),
+                'Energy_Gain': GameHelper.createArray(100, 1700, 100),
+                'Energy_Regen_Time': GameHelper.createArray(20, 400, 20),
+                'Daily_Deals_Max': GameHelper.createArray(150, 300, 150),
+                'Bomb_Efficiency': GameHelper.createArray(50, 250, 50),
+                'Survey_Cost': GameHelper.createArray(50, 250, 50),
+                'Items_All': GameHelper.createArray(3000, 3000, 3000),
+                'Reduced_Shards': GameHelper.createArray(750, 750, 750),
+                'Reduced_Plates': GameHelper.createArray(1000, 1000, 1000),
+                'Reduced_Evolution_Items': GameHelper.createArray(500, 500, 500),
+                'Reduced_Fossil_Pieces': GameHelper.createArray(200, 200, 200),
+            };
+
+            const totalReimburse = Object.entries(saveData.underground.upgrades).map(([key, value]) => {
+                return upgradeCostMap[key]?.slice(0, value).reduce((acc, cur) => acc + cur, 0) ?? 0;
+            }).reduce((acc, cur) => acc + cur, 0);
+            saveData.underground.upgrades = {};
+            saveData.wallet.currencies[GameConstants.Currency.diamond] += totalReimburse;
+
+            if (totalReimburse > 0) {
+                Notifier.notify({
+                    title: 'Underground refund',
+                    type: NotificationConstants.NotificationOption.info,
+                    timeout: GameConstants.DAY,
+                    message: `The old Underground upgrade system has been removed due to recent changes.
+                    We have refunded ${totalReimburse.toLocaleString('en-US')} <img src="./assets/images/currency/diamond.svg" height="24px"/> to your wallet.`,
+                });
+            }
+
+            if (saveData.keyItems.Explorer_kit) {
+                Notifier.notify({
+                    title: 'Underground changes',
+                    type: NotificationConstants.NotificationOption.warning,
+                    timeout: GameConstants.DAY,
+                    message: `The Underground has been overhauled! Check out the Underground Help tab for all the details on the new features and how everything works. Dive in and explore the changes!
+                    <button class="btn btn-block btn-secondary" onclick="UndergroundController.openUndergroundModal()" data-dismiss="toast">Open Underground</button>`,
+                });
+            }
+
+            // Remove the old underground save data
+            saveData.underground = null;
+
+            // Reset the Cell Battery
+            saveData.oakItems[OakItemType[OakItemType.Cell_Battery]].level = 0;
+            saveData.oakItems[OakItemType[OakItemType.Cell_Battery]].exp = 0;
+
+            // Reset Key Stone multiplier
+            delete playerData._itemMultipliers.Key_stone;
+
+            // Held item setting change
+            settingsData.heldItemHideHoldingThisItem = settingsData.heldItemShowHoldingThisItem;
+            delete settingsData.heldItemShowHoldingThisItem;
+
+            // Simplify farm module settings
+            if (settingsData.showFarmModule === false) {
+                settingsData.showFarmModule = 'never';
+            } else {
+                settingsData.showFarmModule = settingsData.showFarmModuleControls === false ? 'limited' : 'extended';
+            }
+            delete settingsData.showFarmModuleControls;
+
+            // Pokémon Center renamed
+            if (playerData._townName == 'Pokemon HQ Lab') {
+                playerData._townName = 'Pokémon HQ Lab';
+            }
+        },
+
+        '0.10.23': ({ playerData, saveData, settingsData }) => {
+            // Remove easier-to-fix locale misformatting from underground grid item tiles
+            saveData.underground?.mine.grid.map(t => t.reward).filter(r => r).forEach(r => {
+                if (!r.backgroundPosition.match(/^\d+% \d+%$/)) {
+                    r.backgroundPosition = r.backgroundPosition.replaceAll(',', '.');
+                    r.backgroundPosition = r.backgroundPosition.replace(/^([\d.]+)\s% ([\d.]+)\s%$/, '$1% $2%');
+                    r.backgroundPosition = r.backgroundPosition.replace(/^%\s([\d.]+) %\s([\d.]+)$/, '$1% $2%');
+                }
+            });
+        },
+
+        '0.10.24': ({ playerData, saveData, settingsData }) => {
+            const reimburseFarmPoints = [0, 2000, 5000, 10000, 20000, 50000]
+                .slice(0, saveData.oakItems[OakItemType[OakItemType.Sprinklotad]].level + 1)
+                .reduce((previousValue, currentValue) => previousValue + currentValue, 0);
+
+            saveData.wallet.currencies[GameConstants.Currency.farmPoint] += reimburseFarmPoints;
+
+            // Reset the Sprinklotad
+            saveData.oakItems[OakItemType[OakItemType.Sprinklotad]].level = 0;
+            saveData.oakItems[OakItemType[OakItemType.Sprinklotad]].exp = 0;
+
+            // Resets An Unrivaled Power Red tempbattle if needed
+            const megaMewtwoQl = saveData.quests.questLines.find(ql => ql.name === 'An Unrivaled Power');
+            if (megaMewtwoQl && [1, 3].includes(megaMewtwoQl.state) && megaMewtwoQl.quest === 0) {
+                megaMewtwoQl.initial = 0;
+            }
+
+            // Remove & refund any fossils in the hatchery
+            // Update hatchery EggTypes
+            const fossilConversionMap = {
+                138: 'Helix_fossil',
+                140: 'Dome_fossil',
+                142: 'Old_amber',
+                345: 'Root_fossil',
+                347: 'Claw_fossil',
+                410: 'Armor_fossil',
+                408: 'Skull_fossil',
+                564: 'Cover_fossil',
+                566: 'Plume_fossil',
+                696: 'Jaw_fossil',
+                698: 'Sail_fossil',
+            };
+            saveData.breeding.eggList?.forEach((egg, i) => {
+                const oldType = egg.type;
+                if (egg.type === 6) {
+                    egg.type = 0; // EggType.Pokemon
+                } else if (egg.type === 8) {
+                    // EggType.Fossil no longer exists, refund the fossil item and remove the egg
+                    const fossil = fossilConversionMap[egg.pokemon];
+                    if (fossil) {
+                        playerData._itemList[fossil] = (playerData._itemList[fossil] || 0) + 1;
+                    }
+                    saveData.breeding.eggList[i] = null;
+                } else if ([0, 1, 2, 3, 4, 5, 7].includes(egg.type)) {
+                    egg.type = 1; // EggType.EggItem now covers every EggItemType
+                } else {
+                    egg.type = -1; // EggType.None
+                }
+            });
+            // Remove unused pokemon egg item
+            delete playerData._itemList.Pokemon_egg;
+
+            // Add the new default shadow filter to save files that haven't reached the requirements yet
+            const shadowsInTheDesert = saveData.quests.questLines.find((q) => q.name == 'Shadows in the Desert');
+            if (!shadowsInTheDesert || (shadowsInTheDesert.state !== 2 && shadowsInTheDesert.quest < 4)) {
+                const filter = { name: 'New Shadow', options: { shadow: true, caughtShadow: false } };
+                const inverted = settingsData['catchFilters.invertPriorityOrder'] ?? false;
+                if (inverted) { // added to beginning
+                    saveData.pokeballFilters?.list?.splice(0, 0, filter);
+                } else { // added to end
+                    saveData.pokeballFilters?.list?.push(filter);
+                }
+            }
+
+            // Update Enigma hint data
+            saveData.farming.mutations[63] = {seen: saveData.farming.mutations[63], last: null};
+
+            // Refund any vitamins on MissingNo. as it now gets removed on update.
+            // Will also no longer be able to give it vitamins so this is a one time thing
+            const vitaminsUsed = saveData.party.caughtPokemon.find(p => p.id === 0)?.[2];
+            if (vitaminsUsed) {
+                playerData._itemList.Protein = (playerData._itemList.Protein ?? 0) + (vitaminsUsed[0] ?? 0);
+                playerData._itemList.Calcium = (playerData._itemList.Calcium ?? 0) + (vitaminsUsed[1] ?? 0);
+                playerData._itemList.Carbos = (playerData._itemList.Carbos ?? 0) + (vitaminsUsed[2] ?? 0);
+            }
+
+            //Remove second AZ battle.
+            saveData.statistics.temporaryBattleDefeated.splice(202, 1);
+
+            // Replace the UG discord rich presence strings
+            if (settingsData['discord-rp.line-1']) {
+                settingsData['discord-rp.line-1'] = settingsData['discord-rp.line-1'].replace(/{underground_deal_trades}/g, '{underground_trades}');
+            }
+            if (settingsData['discord-rp.line-2']) {
+                settingsData['discord-rp.line-2'] = settingsData['discord-rp.line-2'].replace(/{underground_deal_trades}/g, '{underground_trades}');
+            }
+
+            // Set file creation time to zero for existing files
+            playerData._createdTime = 0;
+
+            // None now locked as the first category
+            const categoryNoneIndex = saveData.categories.categories.findIndex(c => c.id === 0);
+            if (categoryNoneIndex > 0) {
+                const cats = saveData.categories.categories;
+                const noneCategory = cats.splice(categoryNoneIndex, 1)[0];
+                saveData.categories.categories = [noneCategory, ...cats];
+            }
+
+            // Mark new Pokemon Gifts as claimed if they are already owned
+            saveData.statistics.npcTalkedTo = saveData.statistics.npcTalkedTo || {};
+            const ownsFloetteEternal = saveData.party.caughtPokemon.find((p: PartyPokemon) => p.id === 670.05);
+            if (ownsFloetteEternal) {
+                saveData.statistics.npcTalkedTo[GameHelper.hash('eternalfloettegift')] = 1;
+            }
+            const ownsMagearnaOriginal = saveData.party.caughtPokemon.find((p: PartyPokemon) => p.id === 801.01);
+            if (ownsMagearnaOriginal) {
+                saveData.statistics.npcTalkedTo[GameHelper.hash('magearnamysterygift')] = 1;
+            }
         },
     };
 
@@ -1615,16 +3009,18 @@ class Update implements Saveable {
     getBackupButton(): [HTMLElement, string] {
         const playerData = this.getPlayerData();
         const saveData = this.getSaveData();
+        const settingsData = this.getSettingsData();
 
+
+        const data = { player: playerData, save: saveData, settings: settingsData };
         // Save the data by stringifying it, so that it isn't mutated during update
-        const backupSaveData = JSON.stringify({ player: playerData, save: saveData });
+        const backupSaveData = JSON.stringify(data);
 
-        const button = document.createElement('a');
+        let button = null;
         try {
-            button.href = `data:text/plain;charset=utf-8,${encodeURIComponent(btoa(backupSaveData))}`;
+            button = SaveSelector.createDownloadElement(data, this.saveVersion, true);
             button.className = 'btn btn-block btn-warning';
             button.innerText = 'Click to Backup Save!';
-            button.setAttribute('download', `[v${this.saveVersion}] Poke Clicker Backup Save.txt`);
         } catch (e) {
             console.error('Failed to create backup button data:', e);
         }
@@ -1637,7 +3033,10 @@ class Update implements Saveable {
         if (!settingsData?.disableAutoDownloadBackupSaveOnUpdate) {
             button.style.display = 'none';
             document.body.appendChild(button);
-            button.click();
+            // We don't want auto download on dev build
+            if (!GameHelper.isDevelopmentBuild()) {
+                button.click();
+            }
             document.body.removeChild(button);
         }
         button.style.display = '';
@@ -1683,16 +3082,30 @@ class Update implements Saveable {
                     callback(updateData);
                     return updateData;
                 } catch (e) {
+                    console.error(`Caught error while applying update v${version}:\n`, e, { beforeUpdate, updateData });
+
                     try {
                         localStorage.backupSave = backupSaveData;
-                    } catch (e) {}
+                    } catch (e) {
+                        console.error('Caught error while backing up save file to localStorage:\n', e);
+                    }
+
+                    if (backupButton == null) {
+                        // Failed to get backup button, don't give them the option to reset their save
+                        Notifier.notify({
+                            title: `Failed to update to v${this.version}!`,
+                            message: 'Please check the console for errors, and report them on our <a class="text-light" href="https://discord.gg/a6DFe4p"><u>Discord</u></a>.\n\nUnable to prepare backup save for download. Your save file is safe, but report this error as well.',
+                            type: NotificationConstants.NotificationOption.warning,
+                            timeout: GameConstants.DAY,
+                        });
+                        throw e;
+                    }
 
                     const resetButton = document.createElement('a');
                     resetButton.className = 'btn btn-block btn-danger';
                     resetButton.innerText = 'Reset your save - This is not reversible';
                     resetButton.id = 'failedUpdateResetButton';
 
-                    console.error(`Caught error while applying update v${version}`, e, { beforeUpdate, updateData });
                     Notifier.notify({
                         title: `Failed to update to v${this.version}!`,
                         message: `Please check the console for errors, and report them on our <a class="text-light" href="https://discord.gg/a6DFe4p"><u>Discord</u></a> along with your save file.\n\n${backupButton.outerHTML}\n${resetButton.outerHTML}`,
@@ -1706,8 +3119,8 @@ class Update implements Saveable {
                             Notifier.confirm({
                                 title: 'Reset save',
                                 message: 'Are you sure you want to reset your save?\n\nThis cannot be undone, so please make sure you have a backup first!',
-                                type: NotificationConstants.NotificationOption.danger,
-                                confirm: 'reset',
+                                type: NotificationConstants.NotificationOption.warning,
+                                confirm: 'Reset',
                             }).then(confirmed => {
                                 if (confirmed) {
                                     // Force an autodownload of the backup when resetting the save
@@ -1726,6 +3139,9 @@ class Update implements Saveable {
                 }
             }, { playerData, saveData, settingsData });
 
+        // Remove MissingNo.
+        this.removeMissingNo(updateResult.saveData);
+
         try {
             this.automaticallyDownloadBackup(backupButton, settingsData);
             Notifier.notify({
@@ -1738,13 +3154,15 @@ class Update implements Saveable {
             console.error('Error trying to convert backup save', err);
             Notifier.notify({
                 title: `[v${this.version}] Game has been updated!`,
-                message: 'Check the <a class="text-light" href="#changelogModal" data-toggle="modal"><u>changelog</u></a> for details!\n\n<i>Failed to download old save, Please check the console for errors, and report them on our <a class="text-light" href="https://discord.gg/a6DFe4p"><u>Discord</u></a>.</i>',
-                type: NotificationConstants.NotificationOption.primary,
+                message: 'Check the <a class="text-light" href="#changelogModal" data-toggle="modal"><u>changelog</u></a> for details!\n\n<i>Failed to download old save. Please check the console for errors, and report them on our <a class="text-light" href="https://discord.gg/a6DFe4p"><u>Discord</u></a>.</i>',
+                type: NotificationConstants.NotificationOption.warning,
                 timeout: 6e4,
             });
             try {
                 localStorage.backupSave = backupSaveData;
-            } catch (e) {}
+            } catch (e) {
+                console.error('Caught error while backing up old save file to localStorage:\n', e);
+            }
             throw err;
         }
 
@@ -1787,11 +3205,12 @@ class Update implements Saveable {
     }
 
     // Swapping or Rotating Pokemon IDs
-    static rotatePokemonIDs = (saveData, rotationlist: number[]) => {
+    static rotatePokemonIDs = (saveData, rotationlist: number[], keepLast = true) => {
         // save some characters
         const s = saveData.statistics;
 
         const lastID = rotationlist[rotationlist.length - 1];
+        Update.changeHatcheryKey(saveData, lastID, 1e9);
         const lastPokemon = saveData.party.caughtPokemon.find(p => p.id === lastID);
         // Store values from last ID to not get overwritten
         const tempIDvalues = {
@@ -1833,6 +3252,7 @@ class Update implements Saveable {
         for (let i = rotationlist.length - 1; i > 0; i--) {
             const fromID = rotationlist[i - 1];
             const toID = rotationlist[i];
+            Update.changeHatcheryKey(saveData, fromID, toID);
 
             // Rotate our ID
             const pokemon = saveData.party.caughtPokemon.find(p => p.id === fromID);
@@ -1876,6 +3296,7 @@ class Update implements Saveable {
             lastPokemon.id = firstID;
         }
         // Update last ID statistics
+        Update.changeHatcheryKey(saveData, 1e9, firstID);
         s.pokemonEncountered[firstID] = tempIDvalues.statistics[0];
         s.pokemonDefeated[firstID] = tempIDvalues.statistics[1];
         s.pokemonCaptured[firstID] = tempIDvalues.statistics[2];
@@ -1902,6 +3323,38 @@ class Update implements Saveable {
         s.shinyFemalePokemonDefeated[firstID] = tempIDvalues.statistics[21];
         s.shinyFemalePokemonCaptured[firstID] = tempIDvalues.statistics[22];
         s.shinyFemalePokemonHatched[firstID] = tempIDvalues.statistics[23];
+
+        if (!keepLast) {
+            delete s.pokemonEncountered[lastID];
+            delete s.pokemonDefeated[lastID];
+            delete s.pokemonCaptured[lastID];
+            delete s.pokemonHatched[lastID];
+            delete s.shinyPokemonEncountered[lastID];
+            delete s.shinyPokemonDefeated[lastID];
+            delete s.shinyPokemonCaptured[lastID];
+            delete s.shinyPokemonHatched[lastID];
+            delete s.malePokemonEncountered[lastID];
+            delete s.malePokemonDefeated[lastID];
+            delete s.malePokemonCaptured[lastID];
+            delete s.malePokemonHatched[lastID];
+            delete s.shinyMalePokemonEncountered[lastID];
+            delete s.shinyMalePokemonDefeated[lastID];
+            delete s.shinyMalePokemonCaptured[lastID];
+            delete s.shinyMalePokemonHatched[lastID];
+            delete s.femalePokemonEncountered[lastID];
+            delete s.femalePokemonDefeated[lastID];
+            delete s.femalePokemonCaptured[lastID];
+            delete s.femalePokemonHatched[lastID];
+            delete s.shinyFemalePokemonEncountered[lastID];
+            delete s.shinyFemalePokemonDefeated[lastID];
+            delete s.shinyFemalePokemonCaptured[lastID];
+            delete s.shinyFemalePokemonHatched[lastID];
+        }
+    }
+
+    // Will move from the previous ID to the new ID and delete any old statistics
+    static updatePokemonId(saveData, oldID, newID) {
+        Update.rotatePokemonIDs(saveData, [newID, oldID], false);
     }
 
     // Replaces Pokémon names to IDs in the save data
@@ -1921,6 +3374,62 @@ class Update implements Saveable {
             // Push the quest, doesn't exist in save data yet
             saveData.quests.questLines.push({ state: 1, name: questLineName, quest: 0 });
         }
+    }
+
+    // Use setBattleState as 0 or 1 to manipulate battles to what status they should be based on related questline progress.
+    static fixTempBattleState = (saveData, battleIndex: number, setBattleState: number, questLineName: string, questStep: number) => {
+        const ql = saveData.quests.questLines.find((q) => q.name === questLineName);
+        if (!ql) {
+            return;
+        }
+
+        if (setBattleState === 1) {
+            // set to complete if related questline/step is completed
+            if (ql.state === 2 || ql.quest > questStep) {
+                saveData.statistics.temporaryBattleDefeated[battleIndex] = 1;
+            }
+        }
+
+        if (setBattleState === 0) {
+            // set to not complete if related questline/step isn't complete
+            if (ql.state < 2 && ql.quest <= questStep) {
+                saveData.statistics.temporaryBattleDefeated[battleIndex] = 0;
+            }
+        }
+    }
+
+    static giveMissingQuestLineProgressRewardPokemon(saveData, questLineName: string, questStep: number, pokemonId: number) {
+        const quest = saveData.quests.questLines.find((q) => q.name == questLineName);
+        if (quest?.state == 2 || (quest?.state == 1 && quest?.quest >= questStep)) {
+            Update.giveMissingPokemon(saveData, pokemonId);
+        }
+    }
+
+    static giveMissingTempBattleRewardPokemon(saveData, tempBattleIndex: number, pokemonId: number) {
+        if (saveData.statistics.temporaryBattleDefeated[tempBattleIndex] > 0) {
+            Update.giveMissingPokemon(saveData, pokemonId);
+        }
+    }
+
+    static giveMissingPokemon(saveData, pokemonId: number) {
+        if (!saveData.party.caughtPokemon.find((p) => p.id == pokemonId)) {
+            saveData.party.caughtPokemon.push({ id: pokemonId });
+            saveData.statistics.pokemonCaptured[pokemonId] = saveData.statistics.pokemonCaptured[pokemonId] + 1 || 1;
+        }
+    }
+
+    removeMissingNo(saveData) {
+        // remove from party
+        let idx;
+        while ((idx = saveData.party.caughtPokemon.findIndex(p => p.id === 0)) !== -1) {
+            saveData.party.caughtPokemon.splice(idx, 1);
+        }
+
+        // remove from breeding queue
+        saveData.breeding.queueList = saveData.breeding.queueList.filter(p => Array.isArray(p) || pokemonMap[p].id !== 0);
+
+        // remove from egg slot
+        saveData.breeding.eggList = saveData.breeding.eggList.map(e => e === null || (pokemonMap[e.pokemon].id === 0 && e.type !== -1) ? null : e);
     }
 
     getPlayerData() {

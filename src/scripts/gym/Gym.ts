@@ -1,4 +1,4 @@
-///<reference path="GymPokemon.ts"/>
+/// <reference path="../../declarations/TemporaryScriptTypes.d.ts" />
 ///<reference path="../pokemons/PokemonFactory.ts"/>
 ///<reference path="../../declarations/requirements/OneFromManyRequirement.d.ts"/>
 ///<reference path="../../declarations/enums/Badges.d.ts"/>
@@ -13,10 +13,20 @@ interface gymFlags {
     champion?: boolean;
 }
 
+interface optionalGymArgs {
+    displayName?: string,
+    imageName?: string,
+    environment?: GameConstants.Environment[],
+    battleBackground?: GameConstants.BattleBackground,
+    hideUntilUnlocked?: boolean,
+    visibleRequirement?: Requirement,
+}
+
 /**
  * Gym class.
  */
-class Gym extends TownContent {
+class Gym extends TownContent implements TmpGymType {
+    public town: string;
     buttonText: string;
     public tooltip = 'Battle Gym Leaders to earn badges';
     public cssClass() {
@@ -29,7 +39,13 @@ class Gym extends TownContent {
         return this.buttonText;
     }
     public isVisible(): boolean {
-        return true;
+        if (this.optionalArgs?.hideUntilUnlocked) {
+            return this.isUnlocked();
+        } else if (this.optionalArgs?.visibleRequirement) {
+            return this.optionalArgs.visibleRequirement?.isCompleted();
+        } else {
+            return super.isVisible();
+        }
     }
     public onclick(): void {
         GymRunner.startGym(this);
@@ -40,29 +56,30 @@ class Gym extends TownContent {
         champion: false,
     };
 
-    public areaStatus(): areaStatus {
+    public areaStatus(): areaStatus[] {
+        const states = [];
         if (!this.isUnlocked()) {
-            return areaStatus.locked;
-        } else if (!App.game.badgeCase.hasBadge(this.badgeReward)) {
-            return areaStatus.unlockedUnfinished;
-        } else if (this.isThereQuestAtLocation()) {
-            return areaStatus.questAtLocation;
-        } else if (!this.isAchievementsComplete()) {
-            return areaStatus.missingAchievement;
+            return [areaStatus.locked];
         }
-        return areaStatus.completed;
+        if (!App.game.badgeCase.hasBadge(this.badgeReward)) {
+            states.push(areaStatus.incomplete);
+        }
+        if (this.isThereQuestAtLocation()) {
+            states.push(areaStatus.questAtLocation);
+        }
+        if (!this.isAchievementsComplete()) {
+            states.push(areaStatus.missingAchievement);
+        }
+        return states;
     }
 
     public clears() {
-        if (!QuestLineHelper.isQuestLineCompleted('Tutorial Quests')) {
-            return undefined;
-        }
         return App.game.statistics.gymsDefeated[GameConstants.getGymIndex(this.town)]();
     }
 
     constructor(
         public leaderName: string,
-        public town: string,
+        town: string,
         private pokemons: GymPokemon[],
         public badgeReward: BadgeEnums,
         public moneyReward: number,
@@ -74,14 +91,15 @@ class Gym extends TownContent {
             achievement = true,
             champion = false,
         }: gymFlags = {},
-        public displayName?: string
+        public optionalArgs: optionalGymArgs = {}
     ) {
         super(requirements);
+        this.town = town;
         this.flags.quest = quest;
         this.flags.achievement = achievement;
         this.flags.champion = champion;
-        if (displayName && !displayName.includes('Gym')) {
-            this.buttonText = displayName;
+        if (optionalArgs.displayName) {
+            this.buttonText = optionalArgs.displayName;
         } else if (!town.includes('Elite') && !town.includes('Champion') && !town.includes('Supreme')) {
             this.buttonText = `${leaderName}'s Gym`;
         } else {
@@ -92,7 +110,7 @@ class Gym extends TownContent {
     private isAchievementsComplete() {
         const gymIndex = GameConstants.getGymIndex(this.town);
         return AchievementHandler.achievementList.every(achievement => {
-            return !(achievement.property instanceof ClearGymRequirement && achievement.property.gymIndex === gymIndex && !achievement.isCompleted());
+            return !(achievement.property instanceof ClearGymRequirement && achievement.property.gymIndex === gymIndex && !(achievement instanceof SecretAchievement) && !achievement.isCompleted());
         });
     }
 
@@ -121,11 +139,45 @@ class Gym extends TownContent {
         this.rewardFunction();
     }
 
+    public autoRestartReward(): number {
+        const [modifier] = GameConstants.GymAutoRepeatRewardTiers.find(([,threshold]) => this.clears() >= threshold);
+        return this.moneyReward * modifier;
+    }
+
     get imagePath(): string {
-        return `assets/images/gymLeaders/${GymBattle.gym.leaderName}.png`;
+        return `assets/images/npcs/${this.imageName ?? this.leaderName}.png`;
     }
 
     public getPokemonList() {
         return this.pokemons.filter((p) => p.requirements.every((r => r.isCompleted())));
+    }
+
+    get imageName() {
+        return this.optionalArgs.imageName;
+    }
+
+    get displayName() {
+        return this.optionalArgs.displayName;
+    }
+
+    get autoRestartTooltip(): string {
+        let tooltip = 'Auto Restart Gym<br/>';
+        const clears = this.clears() ?? 0;
+        const cost = clears >= 100 ? 0 : this.moneyReward * 2;
+        if (cost === 0) {
+            tooltip += 'Cost: Free!<br/>';
+        } else {
+            tooltip += `Cost: <img src="assets/images/currency/money.svg" height="18px"/> ${cost.toLocaleString('en-US')} per battle<br/>`;
+        }
+        tooltip += '<br/><span class="text-success">10 Clears - Unlock auto-gym</span><br/>';
+        tooltip += `<span class="${(clears >= 100 ? 'text-success' : 'text-muted')}">100 Clears - Free auto-gym</span>`;
+        GameConstants.GymAutoRepeatRewardTiers.slice(0, -1).reverse().forEach(([modifier, threshold]) => {
+            tooltip += `<br/><span class="${(clears >= threshold ? 'text-success' : 'text-muted')}">${threshold.toLocaleString()}
+                Clears - ${modifier.toLocaleString('en-US', {style: 'percent'})} reward</span>`;
+        });
+        if (clears < 250) {
+            tooltip += '<br/><br/><i class="text-warning">You will not receive Pokédollars for clearing the gym.</i>';
+        }
+        return tooltip;
     }
 }

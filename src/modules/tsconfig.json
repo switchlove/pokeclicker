@@ -1,5 +1,11 @@
 {
   "compilerOptions": {
+    "types": [
+      "vitest/globals",
+      "jquery",
+      "knockout",
+      "bootstrap",
+    ],
     "lib": ["dom", "es2019"],
     "skipLibCheck": true,
     "sourceMap": true,

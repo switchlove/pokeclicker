@@ -1,17 +1,22 @@
-import { GameState, Region, Environment } from '../../GameConstants';
+import { GameState, Region, Environment, MegaStoneType, AchievementOption } from '../../GameConstants';
 import { ItemNameType } from '../../items/ItemNameType';
+import { QuestLineNameType } from '../../quests/QuestLineNameType';
 import GameStateRequirement from '../../requirements/GameStateRequirement';
 import HoldingItemRequirement from '../../requirements/HoldingItemRequirement';
 import InDungeonRequirement from '../../requirements/InDungeonRequirement';
 import InEnvironmentRequirement from '../../requirements/InEnvironmentRequirement';
 import InGymRequirement from '../../requirements/InGymRequirement';
 import InRegionRequirement from '../../requirements/InRegionRequirement';
-import QuestLineRequirement from '../../requirements/QuestLineRequirement';
-import TimeRequirement from '../../requirements/TimeRequirement';
+import QuestLineCompletedRequirement from '../../requirements/QuestLineCompletedRequirement';
+import DayCyclePartRequirement from '../../requirements/DayCyclePartRequirement';
+import MoonCyclePhaseRequirement from '../../requirements/MoonCyclePhaseRequirement';
 import WeatherRequirement from '../../requirements/WeatherRequirement';
 import WeatherType from '../../weather/WeatherType';
 import MegaEvolveRequirement from '../../requirements/MegaEvolveRequirement';
 import { EvoData, restrict } from './Base';
+import DayCyclePart from '../../dayCycle/DayCyclePart';
+import MoonCyclePhase from '../../moonCycle/MoonCyclePhase';
+import PokemonAttackRequirement from '../../requirements/PokemonAttackRequirement';
 
 export type EvoFn = (...args: unknown[]) => EvoData;
 
@@ -73,11 +78,11 @@ export const heldItemRestrict = <T extends EvoFn>(evo: T) => (
 };
 
 export const questlineRestrict = <T extends EvoFn>(evo: T) => (
-    questName: string,
+    questName: QuestLineNameType,
     ...rest: Parameters<T>
 ) => restrict(
     evo(...rest),
-    new QuestLineRequirement(questName),
+    new QuestLineCompletedRequirement(questName),
 );
 
 export const weatherRestrict = <T extends EvoFn>(evo: T) => (
@@ -88,29 +93,51 @@ export const weatherRestrict = <T extends EvoFn>(evo: T) => (
     new WeatherRequirement(weather),
 );
 
-export const timeRestrict = <T extends EvoFn>(evo: T) => (
-    startHour: number,
-    endHour: number,
+export const dayCyclePartRestrict = <T extends EvoFn>(evo: T) => (
+    dayCycleParts: DayCyclePart[],
     ...rest: Parameters<T>
 ) => restrict(
     evo(...rest),
-    new TimeRequirement(startHour, endHour),
+    new DayCyclePartRequirement(dayCycleParts),
 );
 
 export const dayRestrict = <T extends EvoFn>(evo: T) => (
     ...rest: Parameters<T>
-) => timeRestrict(evo)(6, 18, ...rest);
+) => dayCyclePartRestrict(evo)([DayCyclePart.Day, DayCyclePart.Dusk], ...rest);
 
 export const nightRestrict = <T extends EvoFn>(evo: T) => (
     ...rest: Parameters<T>
-) => timeRestrict(evo)(18, 6, ...rest);
+) => dayCyclePartRestrict(evo)([DayCyclePart.Night, DayCyclePart.Dawn], ...rest);
+
+export const moonCyclePhaseRestrict = <T extends EvoFn>(evo: T) => (
+    moonCyclePhases: MoonCyclePhase[],
+    ...rest: Parameters<T>
+) => restrict(
+    evo(...rest),
+    new MoonCyclePhaseRequirement(moonCyclePhases),
+);
 
 export const megaEvolveRestrict = <T extends EvoFn>(evo: T) => (
+    megaStone: MegaStoneType,
+    ...rest: Parameters<T>
+) => {
+    const data = evo(...rest);
+    data.ignoreECChange = true;
+    return restrict(
+        data,
+        new MegaEvolveRequirement(data.basePokemon, megaStone),
+    );
+};
+
+export const attackRestrict = <T extends EvoFn>(evo: T) => (
+    attackValue: number,
+    isMultiplier: boolean,
     ...rest: Parameters<T>
 ) => {
     const data = evo(...rest);
     return restrict(
         data,
-        new MegaEvolveRequirement(data.basePokemon),
+        new PokemonAttackRequirement(data.basePokemon, attackValue, isMultiplier, AchievementOption.more),
     );
+
 };

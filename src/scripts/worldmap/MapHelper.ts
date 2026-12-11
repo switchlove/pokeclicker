@@ -1,18 +1,13 @@
+/// <reference path="../../declarations/TemporaryScriptTypes.d.ts" />
 /// <reference path="../../declarations/DataStore/StatisticStore/index.d.ts" />
-/// <reference path="../GameConstants.d.ts" />
 
-enum areaStatus {
-    locked,
-    unlockedUnfinished,
-    questAtLocation,
-    uncaughtPokemon,
-    uncaughtShinyPokemonAndMissingAchievement,
-    uncaughtShinyPokemon,
-    missingAchievement,
-    completed,
-}
 
 class MapHelper {
+
+    public static getUsableFilters(): CssVariableSetting[] {
+        const priority = Settings.getSetting('mapAreaStateOrder').observableValue();
+        return priority.map(status => Settings.getSetting(`--${areaStatus[status]}`)).filter(setting => setting.isUnlocked());
+    }
 
     public static moveToRoute = function (route: number, region: GameConstants.Region) {
         if (isNaN(route)) {
@@ -24,11 +19,11 @@ class MapHelper {
             genNewEnemy = true;
         }
         if (this.accessToRoute(route, region)) {
-            player.route(route);
-            player._subregion(routeData.subRegion != undefined ? routeData.subRegion : 0);
             if (player.region != region) {
                 player.region = region;
             }
+            player.subregion = routeData.subRegion ?? 0;
+            player.route = route;
             if (genNewEnemy && !Battle.catching()) {
                 Battle.generateNewEnemy();
             }
@@ -68,43 +63,116 @@ class MapHelper {
         return this.routeExist(route, region) && Routes.getRoute(region, route).isUnlocked();
     };
 
-    public static getCurrentEnvironment(): GameConstants.Environment {
-        const area = player.route() ||
-            (App.game.gameState == GameConstants.GameState.temporaryBattle ? TemporaryBattleRunner.battleObservable()?.parent?.name ?? TemporaryBattleRunner.battleObservable()?.optionalArgs.returnTown : undefined) ||
-            player.town()?.name ||
+    public static getEnvironments(area: number | string, region: GameConstants.Region): GameConstants.Environment[] {
+        // Environments aren't stored in the locations themselves, so we need to refer to the record in GameConstants.Environments to get an array (list) of all the environments we've written it under
+        const envs = Object.keys(GameConstants.Environments).filter(
+            (env) => GameConstants.Environments[env][region]?.has(area)
+        ) as GameConstants.Environment[]; // keeping everything as GameConstants.Environment makes them easier to refer to with an IDE (like VSCode). Environments will show up in a dropdown when you type
+
+        // Now that we have an array we can push (add) environments straight up
+        // determine Hisui environments for Burmy and electric friends
+        if (region === GameConstants.Region.hisui) {
+            const hisuilands = ['AlabasterIcelands', 'CobaltCoastlands', 'CoronetHighlands', 'CrimsonMirelands', 'JubilifeVillage', 'ObsidianFieldlands'] as GameConstants.Environment[];
+            const blanklands = hisuilands.find(land => envs.includes(land)); // find which __land the area is part of
+            switch (blanklands as GameConstants.Environment) {
+                case 'ObsidianFieldlands':
+                case 'JubilifeVillage':
+                    envs.push('PlantCloak');
+                    break; // group cloaks together to keep the switch breaks tidy, only three needed
+                case 'CoronetHighlands':
+                    envs.push('MagneticField'); // no break after this because we want to add SandyCloak to CoronetHighlands too
+                case 'CrimsonMirelands':
+                    envs.push('SandyCloak');
+                    break;
+                case 'AlabasterIcelands':
+                case 'CobaltCoastlands':
+                    envs.push('TrashCloak');
+                    break;
+            }
+        // if not in Hisui, add general envs for Burmy
+        } else if (envs.includes('Cave')) {
+            envs.push('SandyCloak');
+        } else if (typeof area === 'string' && ['City', 'League', 'Tower'].some(word => area.includes(word))) {
+            envs.push('TrashCloak');
+        }
+
+        // if not in Cave or TrashCloak, Burmy evolves into (Plant). (this is mainly for realEvos challenge)
+        const burmyCloaks = ['PlantCloak', 'SandyCloak', 'TrashCloak'] as GameConstants.Environment[];
+        // if some element (cloak) of the "burmyCloaks" array is not (!) included in the "envs" array, add (push) the 'PlantCloak' environment
+        if (!burmyCloaks.some(cloak => envs.includes(cloak))) {
+            envs.push('PlantCloak');
+        }
+
+        // Get environments from Gym and Temp battles lists, if any
+        const battleArea =
+            (App.game.gameState == GameConstants.GameState.temporaryBattle
+                ? TemporaryBattleRunner.getEnvironmentArea() : undefined) ||
+            (App.game.gameState == GameConstants.GameState.gym
+                ? GymRunner.getEnvironmentArea() : undefined) ||
             undefined;
 
-        const [env] = Object.entries(GameConstants.Environments).find(
+        // Add the battle environment arrays
+        if (battleArea != undefined) {
+            envs.push(...battleArea);
+        }
+
+        return (envs);
+    }
+
+    public static getCurrentEnvironments(): GameConstants.Environment[] {
+        const area = player.route ||
+            player.town?.name ||
+            undefined;
+        return this.getEnvironments(area, player.region);
+    }
+
+    public static getBattleBackground(): GameConstants.BattleBackground {
+        const area = player.route ||
+            (App.game.gameState == GameConstants.GameState.temporaryBattle
+                ? TemporaryBattleRunner.getBattleBackgroundImage() : undefined) ||
+            (App.game.gameState == GameConstants.GameState.gym
+                ? GymRunner.getBattleBackgroundImage() : undefined) ||
+            (App.game.gameState == GameConstants.GameState.battleFrontier
+                ? BattleFrontierRunner.battleBackground() : undefined) ||
+            player.town?.name ||
+            undefined;
+
+        if (area in GameConstants.BattleBackgrounds) {
+            return area;
+        }
+
+        const [img] = Object.entries(GameConstants.BattleBackgrounds).find(
             ([, regions]) => regions[player.region]?.has(area)
         ) || [];
 
-        return (env as GameConstants.Environment);
+        return (img as GameConstants.BattleBackground);
     }
 
     public static calculateBattleCssClass(): string {
-        return GameConstants.EnvironmentCssClass[this.getCurrentEnvironment()];
+        return GameConstants.BattleBackgroundImage[this.getBattleBackground()];
     }
 
     public static calculateRouteCssClass(route: number, region: GameConstants.Region): string {
-        let cls = '';
+        const states = new Set([areaStatus.completed]);
+        const possiblePokemon = RouteHelper.getAvailablePokemonList(route, region);
 
         if (!MapHelper.accessToRoute(route, region)) {
-            cls = areaStatus[areaStatus.locked];
-        } else  if (App.game.statistics.routeKills[region][route]() < GameConstants.ROUTE_KILLS_NEEDED) {
-            cls = areaStatus[areaStatus.unlockedUnfinished];
-        } else  if (RouteHelper.isThereQuestAtLocation(route, region)) {
-            cls = areaStatus[areaStatus.questAtLocation];
-        } else if (!RouteHelper.routeCompleted(route, region, false)) {
-            cls = areaStatus[areaStatus.uncaughtPokemon];
-        } else if (!RouteHelper.routeCompleted(route, region, true) && !RouteHelper.isAchievementsComplete(route, region)) {
-            cls = areaStatus[areaStatus.uncaughtShinyPokemonAndMissingAchievement];
-        } else if (!RouteHelper.routeCompleted(route, region, true)) {
-            cls = areaStatus[areaStatus.uncaughtShinyPokemon];
-        } else if (!RouteHelper.isAchievementsComplete(route, region)) {
-            cls = areaStatus[areaStatus.missingAchievement];
-        } else {
-            cls = areaStatus[areaStatus.completed];
+            states.add(areaStatus.locked);
         }
+        if (App.game.statistics.routeKills[region][route]() < GameConstants.ROUTE_KILLS_NEEDED) {
+            states.add(areaStatus.incomplete);
+        }
+        if (RouteHelper.isThereQuestAtLocation(route, region)) {
+            states.add(areaStatus.questAtLocation);
+        }
+        MapHelper.getPokemonAreaStatus(possiblePokemon).forEach(s => states.add(s));
+        if (!RouteHelper.isAchievementsComplete(route, region)) {
+            states.add(areaStatus.missingAchievement);
+        }
+
+        const statusPriority = Settings.getSetting('mapAreaStateOrder').observableValue();
+        const mostImportant = statusPriority.find(state => states.has(state));
+        let cls = areaStatus[mostImportant];
 
         // Water routes
         if (GameConstants.Environments.Water[region]?.has(route)) {
@@ -115,53 +183,62 @@ class MapHelper {
     }
 
     public static isRouteCurrentLocation(route: number, region: GameConstants.Region): boolean {
-        return player.route() == route && player.region == region;
+        return player.route == route && player.region == region;
     }
 
     public static isTownCurrentLocation(townName: string): boolean {
         if (App.game.gameState == GameConstants.GameState.temporaryBattle) {
-            return TemporaryBattleRunner.battleObservable().getTown().name == townName;
+            return TemporaryBattleRunner.battleObservable().getTown()?.name == townName;
         }
-        return !player.route() && player.town().name == townName;
+        return !player.route && player.town.name == townName;
     }
 
     public static calculateTownCssClass(townName: string): string {
+        // We don't want to spoil easter eggs with map colors
+        if (TownList[townName]?.ignoreAreaStatus) {
+            return '';
+        }
+        const states = new Set([areaStatus.completed]);
         // Check if this location is locked
         if (!MapHelper.accessToTown(townName)) {
             return areaStatus[areaStatus.locked];
         }
-        const states = [];
         // Is this location a dungeon
-        if (dungeonList[townName]) {
+        if (dungeonList[townName] && dungeonList[townName].isUnlocked()) {
+            const shadowPokemon = dungeonList[townName].allAvailableShadowPokemon();
+            const possiblePokemon = [...dungeonList[townName].allAvailablePokemon(), ...shadowPokemon];
+
             if (!App.game.statistics.dungeonsCleared[GameConstants.getDungeonIndex(townName)]()) {
-                states.push(areaStatus.unlockedUnfinished);
-            } else  if (DungeonRunner.isThereQuestAtLocation(dungeonList[townName])) {
-                states.push(areaStatus.questAtLocation);
-            } else if (!DungeonRunner.dungeonCompleted(dungeonList[townName], false)) {
-                states.push(areaStatus.uncaughtPokemon);
-            } else if (!DungeonRunner.dungeonCompleted(dungeonList[townName], true) && !DungeonRunner.isAchievementsComplete(dungeonList[townName])) {
-                states.push(areaStatus.uncaughtShinyPokemonAndMissingAchievement);
-            } else if (!DungeonRunner.dungeonCompleted(dungeonList[townName], true)) {
-                states.push(areaStatus.uncaughtShinyPokemon);
-            } else if (!DungeonRunner.isAchievementsComplete(dungeonList[townName])) {
-                states.push(areaStatus.missingAchievement);
+                states.add(areaStatus.incomplete);
+            }
+            if (dungeonList[townName].isThereQuestAtLocation()) {
+                states.add(areaStatus.questAtLocation);
+            }
+            MapHelper.getPokemonAreaStatus(possiblePokemon)
+                .forEach(s => states.add(s));
+            if (shadowPokemon.some(p => App.game.party.alreadyCaughtPokemonByName(p) && App.game.party.getPokemonByName(p).shadow == GameConstants.ShadowStatus.None)) {
+                states.add(areaStatus.uncaughtShadowPokemon);
+            }
+            if (!DungeonRunner.isAchievementsComplete(dungeonList[townName])) {
+                states.add(areaStatus.missingAchievement);
             }
         }
         const town = TownList[townName];
         town.content.forEach(c => {
-            // If the town itself is not locked, it should never show locked
-            if (c.areaStatus() != areaStatus.locked) {
-                states.push(c.areaStatus());
+            const s = c.areaStatus();
+            if (!s.includes(areaStatus.locked)) {
+                s.forEach(s => {
+                    states.add(s);
+                });
             }
         });
-        if (states.length) {
-            const importantState = Math.min(...states);
-            if (importantState >= areaStatus.uncaughtShinyPokemon && states.includes(areaStatus.uncaughtShinyPokemon) && states.includes(areaStatus.missingAchievement)) {
-                return areaStatus[areaStatus.uncaughtShinyPokemonAndMissingAchievement];
-            }
-            return areaStatus[importantState];
-        }
-        return areaStatus[areaStatus.completed];
+        town.npcs?.filter(npc => npc instanceof PokemonGiftNPC && npc.isVisible()).forEach((npc: PokemonGiftNPC) => {
+            npc.areaStatus().forEach(s => states.add(s));
+        });
+
+        const statusPriority = Settings.getSetting('mapAreaStateOrder').observableValue();
+        const importantState = statusPriority.find(state => states.has(state));
+        return areaStatus[importantState];
     }
 
     public static accessToTown(townName: string): boolean {
@@ -175,11 +252,13 @@ class MapHelper {
     public static moveToTown(townName: string) {
         if (MapHelper.accessToTown(townName)) {
             App.game.gameState = GameConstants.GameState.idle;
-            player.route(0);
+            player.route = 0;
             Battle.route = 0;
             Battle.catching(false);
             const town = TownList[townName];
-            player.town(town);
+            player.region = town.region;
+            player.subregion = town.subRegion;
+            player.town = town;
             Battle.enemyPokemon(null);
             //this should happen last, so all the values all set beforehand
             App.game.gameState = GameConstants.GameState.town;
@@ -212,7 +291,7 @@ class MapHelper {
             openModal();
         } else {
             Notifier.notify({
-                message: 'You cannot access this dock yet!\n<i>Progress further to return to previous regions!</i>',
+                message: `You cannot access this dock yet!${player.region > GameConstants.Region.kanto ? '\n<i>Progress further to return to previous regions!</i>' : ''}`,
                 type: NotificationConstants.NotificationOption.warning,
             });
         }
@@ -239,16 +318,85 @@ class MapHelper {
             player.highestSubRegion(0);
             MapHelper.moveToTown(GameConstants.StartingTowns[player.highestRegion()]);
             player.region = player.highestRegion();
-            // Track when users move region and how long it took in seconds
-            LogEvent('new region', 'new region',
-                GameConstants.Region[player.highestRegion()],
-                App.game.statistics.secondsPlayed());
-            // Gather users attack when they moved regions
-            LogEvent('attack measurement', 'new region',
-                GameConstants.Region[player.highestRegion()],
-                App.game.party.calculatePokemonAttack(undefined, undefined, true, undefined, true, false, WeatherType.Clear));
+            // Update hatchery region filter to include new region if all previous regions selected
+            const previousRegionFullMask = (2 << (player.highestRegion() - 1)) - 1;
+            const regionFilterMask = Settings.getSetting('breedingRegionFilter').value & previousRegionFullMask;
+            if (regionFilterMask == previousRegionFullMask) {
+                const newRegionFullMask = (2 << player.highestRegion()) - 1;
+                Settings.setSettingByName('breedingRegionFilter', newRegionFullMask);
+            }
             $('#pickStarterModal').modal('show');
         }
     }
 
+    public static getBlimpData(professorName = ''): Blimp {
+        const baseProps = {
+            name: `${professorName}'s Blimp`,
+            width: 6 * 16,
+            height: 3 * 16,
+            image: '',
+        };
+
+        if (!MapHelper.ableToTravel()) {
+            return baseProps as Blimp;
+        }
+
+
+
+        if (player.regionStarters[GameConstants.Region.kanto]() == GameConstants.Starter.Special) {
+            return new Blimp(
+                baseProps.name,
+                baseProps.width,
+                baseProps.height,
+                'assets/images/map/blimp_pikachu.png'
+            );
+        } else if (!App.game.challenges.list.requireCompletePokedex.active()) {
+            return new Blimp(
+                'Team Rocket\'s Blimp',
+                4 * 16,
+                8 * 16,
+                'assets/images/map/blimp_meowth.png'
+            );
+        } else {
+            return new Blimp(
+                baseProps.name,
+                baseProps.width,
+                baseProps.height,
+                'assets/images/map/blimp_empty.png'
+            );
+        }
+
+    }
+
+    public static getPokemonAreaStatus(pokemon: PokemonNameType[]): areaStatus[] {
+        const statuses = [];
+        const pokerusUnlocked = Settings.getSetting(`--${areaStatus[areaStatus.missingResistant]}`).isUnlocked();
+        let uncaught = false, uncaughtShiny = false, missingResistant = false;
+        pokemon.forEach(p => {
+            const partyPokemon = App.game.party.getPokemonByName(p);
+            if (!partyPokemon) {
+                uncaught = true;
+                return; // Don't show shiny and resistant for uncaught Pokémon
+            }
+            if (!partyPokemon.shiny) {
+                uncaughtShiny = true;
+            }
+            if (pokerusUnlocked && partyPokemon.pokerus < GameConstants.Pokerus.Resistant) {
+                missingResistant = true;
+            }
+        });
+        if (uncaught) {
+            statuses.push(areaStatus.uncaughtPokemon);
+        }
+        if (uncaughtShiny) {
+            statuses.push(areaStatus.uncaughtShinyPokemon);
+        }
+        if (missingResistant) {
+            statuses.push(areaStatus.missingResistant);
+        }
+        return statuses;
+    }
+
 }
+
+MapHelper satisfies TmpMapHelperType;

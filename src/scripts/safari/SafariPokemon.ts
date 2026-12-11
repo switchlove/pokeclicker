@@ -6,7 +6,8 @@ class SafariPokemon implements PokemonInterface {
     shiny: boolean;
     baseCatchFactor: number;
     baseEscapeFactor: number;
-    gender: number;
+    gender: GameConstants.BattlePokemonGender;
+    shadow = GameConstants.ShadowStatus.None;
 
     // Used for overworld sprites
     x = 0;
@@ -18,35 +19,10 @@ class SafariPokemon implements PokemonInterface {
     private _eating: KnockoutObservable<number>;
     private _eatingBait: KnockoutObservable<BaitType>;
     private _displayName: KnockoutObservable<string>;
+    levelModifier: number;
+    spriteID: number;
 
-    // Lower weighted pokemon will appear less frequently, equally weighted are equally likely to appear
-    static readonly list: {
-        name: PokemonNameType,
-        weight: number
-    }[] = [
-        { name: 'Nidoran(F)', weight: 15 },
-        { name: 'Nidorina', weight: 10 },
-        { name: 'Nidoran(M)', weight: 25 },
-        { name: 'Nidorino', weight: 10 },
-        { name: 'Exeggcute', weight: 20 },
-        { name: 'Paras', weight: 5 },
-        { name: 'Parasect', weight: 15 },
-        { name: 'Rhyhorn', weight: 10 },
-        { name: 'Chansey', weight: 4 },
-        { name: 'Scyther', weight: 4 },
-        { name: 'Pinsir', weight: 4 },
-        { name: 'Kangaskhan', weight: 15 },
-        { name: 'Tauros', weight: 10 },
-        { name: 'Cubone', weight: 10 },
-        { name: 'Marowak', weight: 5 },
-        { name: 'Tangela', weight: 4 },
-    ];
-
-    public static calcPokemonWeight(pokemon): number {
-        return pokemon.weight * (App.game.party.alreadyCaughtPokemonByName(pokemon.name) ? 1 : 2);
-    }
-
-    constructor(name: PokemonNameType) {
+    constructor(name: PokemonNameType, sprite: OverworldSpriteType) {
         const data = PokemonHelper.getPokemonByName(name);
 
         this.name = data.name;
@@ -56,38 +32,48 @@ class SafariPokemon implements PokemonInterface {
         this.shiny = PokemonFactory.generateShiny(GameConstants.SHINY_CHANCE_SAFARI);
         this._displayName = PokemonHelper.displayName(name);
         this.gender = PokemonFactory.generateGender(data.gender.femaleRatio, data.gender.type);
-        PokemonHelper.incrementPokemonStatistics(this.id, GameConstants.STATISTIC_ENCOUNTERED, this.shiny, this.gender);
+        PokemonHelper.incrementPokemonStatistics(this.id, GameConstants.PokemonStatisticsType.Encountered, this.shiny, this.gender, GameConstants.ShadowStatus.None);
         // Shiny
         if (this.shiny) {
             Notifier.notify({
                 message: `✨ You encountered a shiny ${this.displayName}! ✨`,
+                pokemonImage: PokemonHelper.getImage(this.id, this.shiny, this.gender, GameConstants.ShadowStatus.None),
                 type: NotificationConstants.NotificationOption.warning,
                 sound: NotificationConstants.NotificationSound.General.shiny_long,
                 setting: NotificationConstants.NotificationSetting.General.encountered_shiny,
             });
-
-            // Track shinies encountered, and rate of shinies
-            LogEvent('encountered shiny', 'shiny pokemon', 'safari encounter',
-                Math.floor(App.game.statistics.totalPokemonEncountered() / App.game.statistics.totalShinyPokemonEncountered()));
         }
         this.baseCatchFactor = data.catchRate * 1 / 6;
         this.baseEscapeFactor = 30;
         this._angry = ko.observable(0);
         this._eating = ko.observable(0);
         this._eatingBait = ko.observable(BaitType.Bait);
+        this.levelModifier = (Safari.safariLevel() - 1) / 50;
+
+        switch (sprite) {
+            case 'base' : this.spriteID = Math.floor(this.id);
+                break;
+            case 'self' : this.spriteID = this.id;
+                break;
+            default : this.spriteID = PokemonHelper.getPokemonByName(sprite).id;
+        }
+    }
+
+    public static calcPokemonWeight(pokemon): number {
+        return pokemon.weight * (App.game.party.alreadyCaughtPokemonByName(pokemon.name) ? 1 : 2);
     }
 
     public get catchFactor(): number {
         const oakBonus = App.game.oakItems.calculateBonus(OakItemType.Magic_Ball);
-        let catchF = this.baseCatchFactor + oakBonus;
+        let catchF = this.baseCatchFactor + oakBonus + (this.levelModifier * 10);
         if (this.eating > 0) {
-            catchF /= 2;
+            catchF /= 2 - this.levelModifier;
         }
         if (this.angry > 0) {
-            catchF *= 2;
+            catchF *= 2 + this.levelModifier;
         }
         if (this.eatingBait === BaitType.Nanab) {
-            catchF *= 1.5;
+            catchF *= 1.5 + this.levelModifier;
         }
 
         return Math.min(100, catchF);
@@ -96,13 +82,13 @@ class SafariPokemon implements PokemonInterface {
     public get escapeFactor(): number {
         let escapeF = this.baseEscapeFactor;
         if (this.eating > 0) {
-            escapeF /= 4;
+            escapeF /= 4 + this.levelModifier;
         }
         if (this.angry > 0) {
-            escapeF *= 2;
+            escapeF *= 2 - this.levelModifier;
         }
         if (this.eatingBait === BaitType.Razz) {
-            escapeF /= 1.5;
+            escapeF /= 1.5 + this.levelModifier;
         }
 
         return escapeF;
@@ -132,9 +118,13 @@ class SafariPokemon implements PokemonInterface {
         this._eatingBait(value);
     }
 
-    public static random() {
-        const pokemon = Rand.fromWeightedArray(SafariPokemon.list, SafariPokemon.list.map(p => p.weight));
-        return new SafariPokemon(pokemon.name);
+    public static random(environment = SafariEnvironments.Grass) {
+        // Get a random pokemon from current region and zone for Safari Zone
+        const safariPokemon = SafariPokemonList.list[Safari.activeRegion()]().filter(
+            (p) => p.isAvailable() && p.environments.includes(environment)
+        );
+        const pokemon = Rand.fromWeightedArray(safariPokemon, safariPokemon.map(p => p.weight));
+        return new SafariPokemon(pokemon.name, pokemon.sprite);
     }
 
     public get displayName() {

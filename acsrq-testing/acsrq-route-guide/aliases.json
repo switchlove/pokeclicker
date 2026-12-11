@@ -1,0 +1,20 @@
+{
+  "kanto|Route 3 Pokémon Center": "town:Route 4 Pokémon Center",
+  "kanto|Route 4 (Fishing Rod)": "manual",
+  "kanto|Fuschia City": "town:Fuchsia City",
+  "hoenn|Pummelo Island Gym": "gym:Supreme Gym Leader Drake",
+  "sinnoh|Canalava City": "town:Canalave City",
+  "sinnoh|Canalava City Gym": "gym:Canalave City",
+  "sinnoh|Sunnyshore City": "town:Sunyshore City",
+  "sinnoh|Sunnyshore City Gym": "gym:Sunyshore City",
+  "unova|Team Plasma Assult": "town:Team Plasma Assault",
+  "galar|West Lake Axewll": "route:7:5",
+  "galar|Hammerlock Gym": "gym:Hammerlocke",
+  "galar|Hammerlock": "town:Hammerlocke",
+  "galar|Winter Hill Station": "route:7:31",
+  "galar|Fields of Honour": "route:7:33",
+  "galar|PkTr Bede (Ballonlea)": "battle:Gym Leader Bede",
+  "galar|PkTr Marnie (Spikemuth)": { "sequence": ["battle:Marnie 2", "battle:Gym Leader Marnie"] },
+  "galar|Ash Ketchum (Master Dojo)": "battle:Ash Ketchum Galar",
+  "galar|PkTr Peony (Freezington)": "gym:Elite Trainer Peony"
+}

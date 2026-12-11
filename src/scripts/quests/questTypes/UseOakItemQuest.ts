@@ -18,11 +18,11 @@ class UseOakItemQuest extends Quest implements QuestInterface {
         const possibleItems = [
             OakItemType.Magic_Ball,
             OakItemType.Amulet_Coin,
-            // OakItemType.Poison_Barb,
+            // OakItemType.Rocky_Helmet,
             OakItemType.Exp_Share,
             // OakItemType.Sprayduck,
             // OakItemType.Shiny_Charm,
-            // OakItemType.Blaze_Cassette,
+            // OakItemType.Magma_Stone,
             // OakItemType.Cell_Battery,
             // OakItemType.Squirtbottle,
             // OakItemType.Sprinklotad,
@@ -40,13 +40,13 @@ class UseOakItemQuest extends Quest implements QuestInterface {
         return super.randomizeReward(reward);
     }
 
-    get description(): string {
+    get defaultDescription(): string {
         const desc = [];
         desc.push(`Equip the ${GameConstants.humanifyString(OakItemType[this.item])} and`);
         if (this.item == OakItemType.Magic_Ball) {
             desc.push(`capture ${this.amount.toLocaleString('en-US')} wild Pokémon.`);
         } else if (this.item == OakItemType.Amulet_Coin) {
-            desc.push(`earn Pokédollars ${this.amount.toLocaleString('en-US')} times.`);
+            desc.push(`earn bonus Pokédollars ${this.amount.toLocaleString('en-US')} times.`);
         } else if (this.item == OakItemType.Exp_Share) {
             desc.push(`defeat ${this.amount.toLocaleString('en-US')} Pokémon.`);
         } else {

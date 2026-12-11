@@ -1,0 +1,8 @@
+{
+  "name": "acsrq-shared",
+  "version": "1.0.0",
+  "private": true,
+  "main": "acsrq-helpers.js",
+  "description": "Shared Playwright helper functions for ACSRQ bot test suites (game load, settings navigation, bot checkbox toggling).",
+  "license": "ISC"
+}

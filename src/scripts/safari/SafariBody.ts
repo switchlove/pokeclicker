@@ -12,30 +12,30 @@ abstract class SafariBody {
         if (x === 0) {
             ret[3] = false;
         } else {
-            ret[3] = this.grid[y][x - 1] !== 0;
+            ret[3] = this.grid[y][x - 1] !== GameConstants.SafariTile.ground;
         }
         if (y === 0) {
             ret[0] = false;
         } else {
-            ret[0] = this.grid[y - 1][x] !== 0;
+            ret[0] = this.grid[y - 1][x] !== GameConstants.SafariTile.ground;
         }
         if (x === this.grid[0].length - 1) {
             ret[1] = false;
         } else {
-            ret[1] = this.grid[y][x + 1] !== 0;
+            ret[1] = this.grid[y][x + 1] !== GameConstants.SafariTile.ground;
         }
 
         if (y === this.grid.length - 1) {
             ret[2] = false;
         } else {
-            ret[2] = this.grid[y + 1][x] !== 0 && this.grid[y + 1][x] !== undefined;
+            ret[2] = this.grid[y + 1][x] !== GameConstants.SafariTile.ground && this.grid[y + 1][x] !== undefined;
         }
 
         if (ret.equals([true, true, true, true])) {
-            cross[0] = this.grid[y - 1][x + 1] !== 0;
-            cross[1] = this.grid[y + 1][x + 1] !== 0;
-            cross[2] = this.grid[y + 1][x - 1] !== 0;
-            cross[3] = this.grid[y - 1][x - 1] !== 0;
+            cross[0] = this.grid[y - 1][x + 1] !== GameConstants.SafariTile.ground;
+            cross[1] = this.grid[y + 1][x + 1] !== GameConstants.SafariTile.ground;
+            cross[2] = this.grid[y + 1][x - 1] !== GameConstants.SafariTile.ground;
+            cross[3] = this.grid[y - 1][x - 1] !== GameConstants.SafariTile.ground;
         }
         return {
             plus: ret,
@@ -71,7 +71,7 @@ abstract class SafariBody {
 
 
 class SandBody extends SafariBody {
-    edgeDetectCheck = 15;
+    edgeDetectCheck = GameConstants.SafariTile.sandC;
 
     constructor(
         x: number = SandBody.randomInt(),
@@ -107,16 +107,16 @@ class SandBody extends SafariBody {
 
     private static addCube(x: number, y: number, body: Array<Array<number>>): Array<Array<number>> {
         if (Rand.boolean()) {
-            body[y + 2][x] = 15;
-            body[y + 2][x + 1] = 15;
-            body[y][x + 2] = 15;
-            body[y + 1][x + 2] = 15;
-            body[y + 2][x + 2] = 15;
+            body[y + 2][x] = GameConstants.SafariTile.sandC;
+            body[y + 2][x + 1] = GameConstants.SafariTile.sandC;
+            body[y][x + 2] = GameConstants.SafariTile.sandC;
+            body[y + 1][x + 2] = GameConstants.SafariTile.sandC;
+            body[y + 2][x + 2] = GameConstants.SafariTile.sandC;
         }
-        body[y][x] = 15;
-        body[y + 1][x] = 15;
-        body[y][x + 1] = 15;
-        body[y + 1][x + 1] = 15;
+        body[y][x] = GameConstants.SafariTile.sandC;
+        body[y + 1][x] = GameConstants.SafariTile.sandC;
+        body[y][x + 1] = GameConstants.SafariTile.sandC;
+        body[y + 1][x + 1] = GameConstants.SafariTile.sandC;
         return body;
     }
 
@@ -134,45 +134,45 @@ class SandBody extends SafariBody {
         const plus = neighbours.plus;
         const cross = neighbours.cross;
         if (plus.equals([false, true, true, false])) {
-            return 11;
+            return GameConstants.SafariTile.sandUL;
         }
         if (plus.equals([false, true, true, true])) {
-            return 12;
+            return GameConstants.SafariTile.sandU;
         }
         if (plus.equals([false, false, true, true])) {
-            return 13;
+            return GameConstants.SafariTile.sandUR;
         }
         if (plus.equals([true, true, true, false])) {
-            return 14;
+            return GameConstants.SafariTile.sandL;
         }
         if (plus.equals([true, true, true, true])) {
             if (!cross[0]) {
-                return 21;
+                return GameConstants.SafariTile.sandURinverted;
             }
             if (!cross[1]) {
-                return 22;
+                return GameConstants.SafariTile.sandDRinverted;
             }
             if (!cross[2]) {
-                return 23;
+                return GameConstants.SafariTile.sandDLinverted;
             }
             if (!cross[3]) {
-                return 24;
+                return GameConstants.SafariTile.sandULinverted;
             }
-            return 15;
+            return GameConstants.SafariTile.sandC;
         }
         if (plus.equals([true, false, true, true])) {
-            return 16;
+            return GameConstants.SafariTile.sandR;
         }
         if (plus.equals([true, true, false, false])) {
-            return 17;
+            return GameConstants.SafariTile.sandDL;
         }
         if (plus.equals([true, true, false, true])) {
-            return 18;
+            return GameConstants.SafariTile.sandD;
         }
         if (plus.equals([true, false, false, true])) {
-            return 19;
+            return GameConstants.SafariTile.sandDR;
         }
-        return 10;
+        return GameConstants.SafariTile.grass;
     }
 }
 
@@ -189,93 +189,119 @@ class FenceBody extends SandBody {
         const plus = neighbours.plus;
         const cross = neighbours.cross;
         if (plus.equals([false, true, true, false])) {
-            return 25;
+            return GameConstants.SafariTile.fenceUL;
         }
         if (plus.equals([false, true, true, true])) {
-            return 26;
+            return GameConstants.SafariTile.fenceU;
         }
         if (plus.equals([false, false, true, true])) {
-            return 27;
+            return GameConstants.SafariTile.fenceUR;
         }
         if (plus.equals([true, true, true, false])) {
-            return 28;
+            return GameConstants.SafariTile.fenceL;
         }
         if (plus.equals([true, true, true, true])) {
             if (!cross[0]) {
-                return 33;
+                return GameConstants.SafariTile.fenceDRend;
             }
             if (!cross[1]) {
-                return 34;
+                return GameConstants.SafariTile.fenceURend;
             }
             if (!cross[2]) {
-                return 35;
+                return GameConstants.SafariTile.fenceULend;
             }
             if (!cross[3]) {
-                return 36;
+                return GameConstants.SafariTile.fenceDLend;
             }
-            return 10;
+            return GameConstants.SafariTile.grass;
         }
         if (plus.equals([true, false, true, true])) {
-            return 29;
+            return GameConstants.SafariTile.fenceR;
         }
         if (plus.equals([true, true, false, false])) {
-            return 30;
+            return GameConstants.SafariTile.fenceDL;
         }
         if (plus.equals([true, true, false, true])) {
-            return 31;
+            return GameConstants.SafariTile.fenceD;
         }
         if (plus.equals([true, false, false, true])) {
-            return 32;
+            return GameConstants.SafariTile.fenceDR;
         }
-        return 10;
+        return GameConstants.SafariTile.grass;
     }
 
     private openFence() {
-        const options = [26, 28, 29, 31];
+        const removedTiles = [];
+        const options = [GameConstants.SafariTile.fenceU, GameConstants.SafariTile.fenceL, GameConstants.SafariTile.fenceR, GameConstants.SafariTile.fenceD];
         const pick = Rand.fromArray(options);
         for (let i = 0; i < this.grid.length; i++) {
             for (let j = 0; j < this.grid[0].length; j++) {
                 if (this.grid[i][j] === pick) {
-                    this.grid[i][j] = 0;
+                    if (pick == GameConstants.SafariTile.fenceL || pick == GameConstants.SafariTile.fenceR) { // Only tiles connected to the left/right fence tiles are broken
+                        removedTiles.push({x: j, y: i});
+                    }
+                    this.grid[i][j] = GameConstants.SafariTile.ground;
                 }
             }
         }
+        // Check tiles above and below the removed ones to avoid broken fences tiles
+        removedTiles?.map((pos) => {
+            const tileAbove = this.grid[pos.y - 1] ? this.grid[pos.y - 1][pos.x] : undefined;
+            const tileBelow = this.grid[pos.y + 1] ? this.grid[pos.y + 1][pos.x] : undefined;
+            switch (pick) {
+                case GameConstants.SafariTile.fenceL: // Left fence tile
+                    if (tileAbove === GameConstants.SafariTile.fenceUL || tileAbove === GameConstants.SafariTile.fenceULend) {
+                        this.grid[pos.y - 1][pos.x] = GameConstants.SafariTile.fenceU;
+                    }
+                    if (tileBelow === GameConstants.SafariTile.fenceDL || tileBelow === GameConstants.SafariTile.fenceDLend) {
+                        this.grid[pos.y + 1][pos.x] = GameConstants.SafariTile.fenceD;
+                    }
+                    break;
+                case GameConstants.SafariTile.fenceR: // Right fence tile
+                    if (tileAbove === GameConstants.SafariTile.fenceUR || tileAbove === GameConstants.SafariTile.fenceURend) {
+                        this.grid[pos.y - 1][pos.x] = GameConstants.SafariTile.fenceU;
+                    }
+                    if (tileBelow === GameConstants.SafariTile.fenceDR || tileBelow === GameConstants.SafariTile.fenceDRend) {
+                        this.grid[pos.y + 1][pos.x] = GameConstants.SafariTile.fenceD;
+                    }
+                    break;
+                default:
+            }
+        });
     }
 }
 
 
 class WaterBody extends SafariBody {
-    constructor() {
+    constructor(x = Rand.intBetween(3, 5), y = Rand.intBetween(3, 5)) {
         super();
-        const x = Rand.intBetween(3, 5);
-        const y = Rand.intBetween(3, 5);
         const body = [];
         for (let i = 0; i < y; i++) {
             const row = [];
             for (let j = 0; j < x; j++) {
                 if (i === 0) {
                     if ( j === 0) {
-                        row.push(1);
+                        row.push(GameConstants.SafariTile.waterUL);
                     } else if (j < x - 1) {
-                        row.push(2);
+                        row.push(GameConstants.SafariTile.waterU);
                     } else if (j === x - 1) {
-                        row.push(3);
+                        row.push(GameConstants.SafariTile.waterUR);
                     }
                 } else if (i < y - 1) {
                     if ( j === 0) {
-                        row.push(4);
+                        row.push(GameConstants.SafariTile.waterL);
                     } else if (j < x - 1) {
-                        row.push(5);
+                        row.push(GameConstants.SafariTile.waterC);
                     } else if (j === x - 1) {
-                        row.push(6);
+                        row.push(GameConstants.SafariTile.waterR);
                     }
                 } else if (i === y - 1) {
                     if ( j === 0) {
-                        row.push(7);
+                        row.push(GameConstants.SafariTile.waterDL);
                     } else if (j < x - 1) {
-                        row.push(8);
+                        row.push(GameConstants.SafariTile.waterD);
                     } else if (j === x - 1) {
-                        row.push(9);
+                        row.push(GameConstants.SafariTile.waterDR);
                     }
                 }
             }
@@ -297,9 +323,9 @@ class GrassBody extends SafariBody {
             const row = [];
             for (let j = 0; j < x; j++) {
                 if (j < x * 2 / 3 - 1) {
-                    row.push(10);
+                    row.push(GameConstants.SafariTile.grass);
                 } else {
-                    row.push(0);
+                    row.push(GameConstants.SafariTile.ground);
                 }
             }
             SafariBody.shuffle(row);
@@ -314,10 +340,10 @@ class GrassBody extends SafariBody {
     private fillHoles() {
         for (let i = 0; i < this.grid.length; i++) {
             for (let j = 0; j < this.grid[0].length; j++) {
-                if (this.grid[i][j] === 0) {
+                if (this.grid[i][j] === GameConstants.SafariTile.ground) {
                     if (i !== 0 && i !== this.grid.length - 1) {
-                        if (this.grid[i - 1][j] === 10 && this.grid[i + 1][j] === 10) {
-                            this.grid[i][j] = 10;
+                        if (this.grid[i - 1][j] === GameConstants.SafariTile.grass && this.grid[i + 1][j] === GameConstants.SafariTile.grass) {
+                            this.grid[i][j] = GameConstants.SafariTile.grass;
                         }
                     }
                 }
@@ -326,11 +352,11 @@ class GrassBody extends SafariBody {
 
         for (let i = 0; i < this.grid.length; i++) {
             for (let j = 0; j < this.grid[0].length; j++) {
-                if (this.grid[i][j] === 0) {
+                if (this.grid[i][j] === GameConstants.SafariTile.ground) {
 
                     if (j !== 0 && j !== this.grid[0].length - 1) {
-                        if (this.grid[i][j - 1] === 10 && this.grid[i][j + 1] === 10) {
-                            this.grid[i][j] = 10;
+                        if (this.grid[i][j - 1] === GameConstants.SafariTile.grass && this.grid[i][j + 1] === GameConstants.SafariTile.grass) {
+                            this.grid[i][j] = GameConstants.SafariTile.grass;
                         }
                     }
                 }
@@ -342,8 +368,178 @@ class GrassBody extends SafariBody {
 class TreeBody extends SafariBody {
     constructor() {
         super();
-        this.grid = [[37,38,39],[40,41,42],[43,44,45],[46,47,48]];
+        this.grid = [
+            [GameConstants.SafariTile.treeTopL, GameConstants.SafariTile.treeTopC, GameConstants.SafariTile.treeTopR],
+            [GameConstants.SafariTile.treeLeavesL, GameConstants.SafariTile.treeLeavesC, GameConstants.SafariTile.treeLeavesR],
+            [GameConstants.SafariTile.treeTrunkL, GameConstants.SafariTile.treeTrunkC, GameConstants.SafariTile.treeTrunkR],
+            [GameConstants.SafariTile.treeRootsL, GameConstants.SafariTile.treeRootsC, GameConstants.SafariTile.treeRootsR],
+        ];
         this.type = 'tree';
+    }
+}
+
+class LandBody extends SafariBody {
+    constructor(x: number, y: number) {
+        super();
+
+        this.grid = new Array(y - 2).fill(new Array(x - 2).fill(GameConstants.SafariTile.sandC));
+        this.grid[0].unshift(GameConstants.SafariTile.waterR);
+        this.grid[0].push(GameConstants.SafariTile.waterL);
+        this.grid.unshift([GameConstants.SafariTile.waterDRCorner, ...new Array(x - 2).fill(GameConstants.SafariTile.waterD), GameConstants.SafariTile.waterDLCorner]);
+        this.grid.push([GameConstants.SafariTile.waterURCorner, ...new Array(x - 2).fill(GameConstants.SafariTile.waterU), GameConstants.SafariTile.waterULCorner]);
+        this.type = 'land';
+    }
+}
+
+class ShapedLandBody extends SafariBody {
+
+    /** Replace illegal configurations and place edge tiles */
+    fulfill() {
+        let change = false;
+        const UP = 1, UPRIGHT = 2, RIGHT = 4, DOWNRIGHT = 8, DOWN = 16, DOWNLEFT = 32, LEFT = 64, UPLEFT = 128;
+        // We prevent tiles whose significant edges are more than two or not adjacent
+        // Otherwise, we would need something like 50 different sprites...
+        do {
+            change = false;
+            this.grid.forEach((row, y) => {
+                row.forEach((cell, x) => {
+                    if (cell === GameConstants.SafariTile.sandC) {
+                        return;
+                    }
+                    let mapValue = 0;
+                    let tile = cell;
+                    if (this.grid[y - 1]?.[x] === GameConstants.SafariTile.sandC) {
+                        mapValue += UP;
+                    }
+                    if (this.grid[y + 1]?.[x] === GameConstants.SafariTile.sandC) {
+                        mapValue += DOWN;
+                    }
+                    if (this.grid[y][x - 1] === GameConstants.SafariTile.sandC) {
+                        mapValue += LEFT;
+                    }
+                    if (this.grid[y][x + 1] === GameConstants.SafariTile.sandC) {
+                        mapValue += RIGHT;
+                    }
+
+                    if (this.grid[y - 1]?.[x - 1] === GameConstants.SafariTile.sandC && (mapValue & (UP + LEFT)) === 0) {
+                        mapValue += UPLEFT;
+                    }
+                    if (this.grid[y - 1]?.[x + 1] === GameConstants.SafariTile.sandC && (mapValue & (UP + RIGHT)) === 0) {
+                        mapValue += UPRIGHT;
+                    }
+                    if (this.grid[y + 1]?.[x + 1] === GameConstants.SafariTile.sandC && (mapValue & (DOWN + RIGHT)) === 0) {
+                        mapValue += DOWNRIGHT;
+                    }
+                    if (this.grid[y + 1]?.[x - 1] === GameConstants.SafariTile.sandC && (mapValue & (DOWN + LEFT)) === 0) {
+                        mapValue += DOWNLEFT;
+                    }
+
+                    switch (mapValue) {
+                        case 0: tile = GameConstants.SafariTile.ground;
+                            break;
+                        case UP: tile = GameConstants.SafariTile.waterU;
+                            break;
+                        case DOWN: tile = GameConstants.SafariTile.waterD;
+                            break;
+                        case LEFT: tile = GameConstants.SafariTile.waterL;
+                            break;
+                        case RIGHT: tile = GameConstants.SafariTile.waterR;
+                            break;
+                        case UP | LEFT: tile = GameConstants.SafariTile.waterUL;
+                            break;
+                        case UP | RIGHT: tile = GameConstants.SafariTile.waterUR;
+                            break;
+                        case DOWN | LEFT: tile = GameConstants.SafariTile.waterDL;
+                            break;
+                        case DOWN | RIGHT: tile = GameConstants.SafariTile.waterDR;
+                            break;
+                        case UPRIGHT: tile = GameConstants.SafariTile.waterURCorner;
+                            break;
+                        case UPLEFT: tile = GameConstants.SafariTile.waterULCorner;
+                            break;
+                        case DOWNRIGHT: tile = GameConstants.SafariTile.waterDRCorner;
+                            break;
+                        case DOWNLEFT: tile = GameConstants.SafariTile.waterDLCorner;
+                            break;
+                        // Illegal water tile
+                        default: change = true;
+                            tile = GameConstants.SafariTile.sandC;
+                    }
+                    this.grid[y][x] = tile;
+                });
+            });
+        } while (change);
+    }
+
+    trim() {
+        let change = false;
+        do {
+            change = false;
+            if (this.grid[this.grid.length - 1].every(tile => tile === GameConstants.SafariTile.ground)) {
+                this.grid.pop();
+                change = true;
+            }
+            if (this.grid[0].every(tile => tile === GameConstants.SafariTile.ground)) {
+                this.grid.shift();
+                change = true;
+            }
+        } while (change);
+        do {
+            change = false;
+            if (this.grid.every(row => row[0] === GameConstants.SafariTile.ground)) {
+                this.grid.forEach(r => r.shift());
+                change = true;
+            }
+            if (this.grid.every(row => row[row.length - 1] === GameConstants.SafariTile.ground)) {
+                this.grid.forEach(r => r.pop());
+                change = true;
+            }
+        } while (change);
+    }
+
+    /** sand is temporarily used as ground, because ground is temporarily used as water. This so we do not change too much code everywhere */
+    constructor() {
+        super();
+        this.type = 'land';
+        const tileArray = [];
+        // The chance is weird, but it makes well-sized islands
+        while (tileArray.length < 9 && Rand.chance(1 + tileArray.length / 5)) {
+            tileArray.push(GameConstants.SafariTile.sandC);
+        }
+        // Fill the rest with "water" tiles
+        while (tileArray.length < 9) {
+            tileArray.push(GameConstants.SafariTile.ground);
+        }
+        LandBody.shuffle(tileArray);
+        this.grid = [];
+        while (tileArray.length > 0) {
+            this.grid.push(tileArray.splice(0, 3));
+        }
+        this.fulfill();
+        // Fulfill is directional so flippings will make it look more random
+        if (Rand.boolean()) {
+            this.grid.reverse();
+        }
+        if (Rand.boolean()) {
+            this.grid.forEach(r => r.reverse());
+        }
+        this.grid.push(new Array(3).fill(GameConstants.SafariTile.ground));
+        this.grid.unshift(new Array(3).fill(GameConstants.SafariTile.ground));
+        this.grid.forEach(r => {
+            r.push(GameConstants.SafariTile.ground);
+            r.unshift(GameConstants.SafariTile.ground);
+        });
+        this.fulfill();
+        this.trim();
+        // https://static.wixstatic.com/media/997b44_90b0ef0cb8ef477c9d750565def78d0b~mv2.gif
+        const landSize = this.grid.flat().reduce((acc, t) => acc + +(t === GameConstants.SafariTile.sandC), 0);
+        this.grid.forEach((r, y) => {
+            r.forEach((t, x) => {
+                if (t === GameConstants.SafariTile.sandC && Rand.chance(Math.sqrt(landSize - 3) / 6)) {
+                    this.grid[y][x] = GameConstants.SafariTile.grass;
+                }
+            });
+        });
     }
 }
 

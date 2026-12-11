@@ -1,9 +1,13 @@
-import { Observable as KnockoutObservable } from 'knockout';
-import getRouteKillsProxy from './getRouteKillsProxy';
-import { Saveable } from '../common/Saveable';
+import type { Observable as KnockoutObservable } from 'knockout';
 import '../../koExtenders';
+import type { PokemonList } from '../../pokemons/PokemonList';
+import { Saveable } from '../common/Saveable';
+import getRouteKillsProxy from './getRouteKillsProxy';
 
 const failedSetValue = () => 0;
+
+type PokemonID = PokemonList[number]['id'];
+type PokemonStats = Record<PokemonID, KnockoutObservable<number>> & { highestID: PokemonID };
 
 export default class Statistics implements Saveable {
     saveKey = 'statistics';
@@ -22,8 +26,8 @@ export default class Statistics implements Saveable {
     clickAttacks: KnockoutObservable<number>;
     questsCompleted: KnockoutObservable<number>;
     totalGemsGained: KnockoutObservable<number>;
-    totalProteinsPurchased: KnockoutObservable<number>;
-    totalProteinsObtained: KnockoutObservable<number>;
+    totalVitaminsPurchased: KnockoutObservable<number>;
+    totalVitaminsObtained: KnockoutObservable<number>;
     // Currency
     totalMoney: KnockoutObservable<number>;
     totalDungeonTokens: KnockoutObservable<number>;
@@ -31,6 +35,7 @@ export default class Statistics implements Saveable {
     totalDiamonds: KnockoutObservable<number>;
     totalFarmPoints: KnockoutObservable<number>;
     totalBattlePoints: KnockoutObservable<number>;
+    totalContestTokens: KnockoutObservable<number>;
     // Pokemon
     totalPokemonCaptured: KnockoutObservable<number>;
     totalPokemonDefeated: KnockoutObservable<number>;
@@ -66,10 +71,24 @@ export default class Statistics implements Saveable {
     totalShinyGenderlessPokemonDefeated: KnockoutObservable<number>;
     totalShinyGenderlessPokemonEncountered: KnockoutObservable<number>;
     totalShinyGenderlessPokemonHatched: KnockoutObservable<number>;
+
+    totalShadowPokemonCaptured: KnockoutObservable<number>;
+    totalShadowPokemonDefeated: KnockoutObservable<number>;
+
+    totalShadowMalePokemonCaptured: KnockoutObservable<number>;
+    totalShadowMalePokemonDefeated: KnockoutObservable<number>;
+    totalShadowFemalePokemonCaptured: KnockoutObservable<number>;
+    totalShadowFemalePokemonDefeated: KnockoutObservable<number>;
+    totalShadowGenderlessPokemonCaptured: KnockoutObservable<number>;
+    totalShadowGenderlessPokemonDefeated: KnockoutObservable<number>;
+
+    totalShinyTrainerPokemonSeen: KnockoutObservable<number>;
     // Underground
     undergroundItemsFound: KnockoutObservable<number>;
     undergroundLayersMined: KnockoutObservable<number>;
-    undergroundDailyDealTrades: KnockoutObservable<number>;
+    undergroundLayersFullyMined: KnockoutObservable<number>;
+    undergroundTrades: KnockoutObservable<number>;
+    undergroundToolsUsed: Record<string, KnockoutObservable<number>>;
     // Farm
     totalManualHarvests: KnockoutObservable<number>;
     totalBerriesObtained: KnockoutObservable<number>;
@@ -79,9 +98,20 @@ export default class Statistics implements Saveable {
     totalMulchesUsed: KnockoutObservable<number>;
     totalShovelsUsed: KnockoutObservable<number>;
     berryDailyDealTrades: KnockoutObservable<number>;
+    farmWandererFarmPointsObtained: KnockoutObservable<number>;
+    farmWandererDungeonTokensObtained: KnockoutObservable<number>;
     // Battle Frontier
     battleFrontierTotalStagesCompleted: KnockoutObservable<number>;
     battleFrontierHighestStageCompleted: KnockoutObservable<number>;
+    // Safari Zone
+    safariTimesEntered: KnockoutObservable<number>;
+    safariRocksThrown: KnockoutObservable<number>;
+    safariBaitThrown: KnockoutObservable<number>;
+    safariBallsThrown: KnockoutObservable<number>;
+    safariPokemonCaptured: KnockoutObservable<number>;
+    safariShinyPokemonCaptured: KnockoutObservable<number>;
+    safariStepsTaken: KnockoutObservable<number>;
+    safariItemsObtained: KnockoutObservable<number>;
 
     /*
      * arrayObservables
@@ -101,83 +131,46 @@ export default class Statistics implements Saveable {
     gymsDefeated: Array<KnockoutObservable<number>>;
     dungeonsCleared: Array<KnockoutObservable<number>>;
     temporaryBattleDefeated: Array<KnockoutObservable<number>>;
+    // DungeonGuides
+    dungeonGuideAttempts: Array<KnockoutObservable<number>>;
+    dungeonGuideClears: Array<KnockoutObservable<number>>;
 
     /*
      * objectObservables
      */
-    pokemonCaptured: any;
-    pokemonDefeated: any;
-    pokemonEncountered: any;
-    pokemonHatched: any;
-    shinyPokemonCaptured: any;
-    shinyPokemonDefeated: any;
-    shinyPokemonEncountered: any;
-    shinyPokemonHatched: any;
-    malePokemonCaptured: any;
-    malePokemonDefeated: any;
-    malePokemonEncountered: any;
-    malePokemonHatched: any;
-    femalePokemonCaptured: any;
-    femalePokemonDefeated: any;
-    femalePokemonEncountered: any;
-    femalePokemonHatched: any;
-    shinyMalePokemonCaptured: any;
-    shinyFemalePokemonCaptured: any;
-    shinyMalePokemonDefeated: any;
-    shinyFemalePokemonDefeated: any;
-    shinyMalePokemonEncountered: any;
-    shinyFemalePokemonEncountered: any;
-    shinyMalePokemonHatched: any;
-    shinyFemalePokemonHatched: any;
+    pokemonCaptured: PokemonStats;
+    pokemonDefeated: PokemonStats;
+    pokemonSeen: PokemonStats;
+    pokemonEncountered: PokemonStats;
+    pokemonHatched: PokemonStats;
+    shinyPokemonCaptured: PokemonStats;
+    shinyPokemonDefeated: PokemonStats;
+    shinyPokemonEncountered: PokemonStats;
+    shinyPokemonHatched: PokemonStats;
+    shadowPokemonCaptured: PokemonStats;
+    shadowPokemonDefeated: PokemonStats;
+    npcTalkedTo: Record<string, KnockoutObservable<number>>;
+    undergroundBatteryDischarges: Record<string, KnockoutObservable<number>>;
+    undergroundSpecificItemsFound: Record<string, KnockoutObservable<number>>;
+    undergroundSpecificLayersMined: Record<string, KnockoutObservable<number>>;
 
     observables = [
         'secondsPlayed',
         'clickAttacks',
         'questsCompleted',
         'totalGemsGained',
-        'totalProteinsPurchased',
-        'totalProteinsObtained',
+        'totalVitaminsPurchased',
+        'totalVitaminsObtained',
         'totalMoney',
         'totalDungeonTokens',
         'totalQuestPoints',
         'totalDiamonds',
         'totalFarmPoints',
         'totalBattlePoints',
-        'totalPokemonCaptured',
-        'totalPokemonDefeated',
-        'totalPokemonEncountered',
-        'totalPokemonHatched',
-        'totalShinyPokemonCaptured',
-        'totalShinyPokemonDefeated',
-        'totalShinyPokemonEncountered',
-        'totalShinyPokemonHatched',
-        'totalMalePokemonCaptured',
-        'totalMalePokemonDefeated',
-        'totalMalePokemonEncountered',
-        'totalMalePokemonHatched',
-        'totalFemalePokemonCaptured',
-        'totalFemalePokemonDefeated',
-        'totalFemalePokemonEncountered',
-        'totalFemalePokemonHatched',
-        'totalGenderlessPokemonCaptured',
-        'totalGenderlessPokemonDefeated',
-        'totalGenderlessPokemonEncountered',
-        'totalGenderlessPokemonHatched',
-        'totalShinyMalePokemonCaptured',
-        'totalShinyMalePokemonDefeated',
-        'totalShinyMalePokemonEncountered',
-        'totalShinyMalePokemonHatched',
-        'totalShinyFemalePokemonCaptured',
-        'totalShinyFemalePokemonDefeated',
-        'totalShinyFemalePokemonEncountered',
-        'totalShinyFemalePokemonHatched',
-        'totalShinyGenderlessPokemonCaptured',
-        'totalShinyGenderlessPokemonDefeated',
-        'totalShinyGenderlessPokemonEncountered',
-        'totalShinyGenderlessPokemonHatched',
+        'totalContestTokens',
         'undergroundItemsFound',
         'undergroundLayersMined',
-        'undergroundDailyDealTrades',
+        'undergroundTrades',
         'totalManualHarvests',
         'totalBerriesHarvested',
         'totalBerriesObtained',
@@ -186,9 +179,25 @@ export default class Statistics implements Saveable {
         'totalMulchesUsed',
         'totalShovelsUsed',
         'berryDailyDealTrades',
+        'farmWandererFarmPointsObtained',
+        'farmWandererDungeonTokensObtained',
         'battleFrontierTotalStagesCompleted',
         'battleFrontierHighestStageCompleted',
+        'safariTimesEntered',
+        'safariRocksThrown',
+        'safariBaitThrown',
+        'safariBallsThrown',
+        'safariPokemonCaptured',
+        'safariShinyPokemonCaptured',
+        'safariStepsTaken',
+        'safariItemsObtained',
     ];
+
+    hiddenObservables = [
+        'totalShinyTrainerPokemonSeen',
+        'undergroundLayersFullyMined',
+    ];
+
     arrayObservables = [
         'gymsDefeated',
         'dungeonsCleared',
@@ -201,41 +210,62 @@ export default class Statistics implements Saveable {
         'berriesObtained',
         'mulchesUsed',
         'temporaryBattleDefeated',
+        'dungeonGuideAttempts',
+        'dungeonGuideClears',
     ];
     // These will allow negative values (special events etc)
     objectObservables = [
         'pokemonCaptured',
         'pokemonDefeated',
+        'pokemonSeen',
         'pokemonEncountered',
         'pokemonHatched',
         'shinyPokemonCaptured',
         'shinyPokemonDefeated',
         'shinyPokemonEncountered',
         'shinyPokemonHatched',
-        'malePokemonCaptured',
-        'malePokemonDefeated',
-        'malePokemonEncountered',
-        'malePokemonHatched',
-        'femalePokemonCaptured',
-        'femalePokemonDefeated',
-        'femalePokemonEncountered',
-        'femalePokemonHatched',
-        'shinyMalePokemonCaptured',
-        'shinyFemalePokemonCaptured',
-        'shinyMalePokemonDefeated',
-        'shinyFemalePokemonDefeated',
-        'shinyMalePokemonEncountered',
-        'shinyFemalePokemonEncountered',
-        'shinyMalePokemonHatched',
-        'shinyFemalePokemonHatched',
+        'shadowPokemonCaptured',
+        'shadowPokemonDefeated',
+        'npcTalkedTo',
+        'undergroundToolsUsed',
+        'undergroundBatteryDischarges',
+        'undergroundSpecificItemsFound',
+        'undergroundSpecificLayersMined',
     ];
     // Observables that can be automatically generated
     autogeneratedObservables = [
         'routeKills',
     ];
 
+    statisticGenders = ['', 'Male', 'Female', 'Genderless'];
+
+    baseGenderObservables = [
+        'total{{GENDER}}PokemonCaptured',
+        'total{{GENDER}}PokemonDefeated',
+        'total{{GENDER}}PokemonEncountered',
+        'total{{GENDER}}PokemonHatched',
+        'totalShiny{{GENDER}}PokemonCaptured',
+        'totalShiny{{GENDER}}PokemonDefeated',
+        'totalShiny{{GENDER}}PokemonEncountered',
+        'totalShiny{{GENDER}}PokemonHatched',
+        'totalShadow{{GENDER}}PokemonCaptured',
+        'totalShadow{{GENDER}}PokemonDefeated',
+    ];
+
+    genderStatisticGroups = this.baseGenderObservables.map((observableString) => {
+        return this.statisticGenders.map((gender) => {
+            return observableString.replace('{{GENDER}}', gender);
+        });
+    });
+
+    genderObservables = this.genderStatisticGroups.flat();
+
     constructor() {
-        this.observables.forEach((prop) => {
+        [].concat(
+            this.observables,
+            this.hiddenObservables,
+            this.genderObservables,
+        ).forEach((prop) => {
             this[prop] = ko.observable<number>(0).extend({ numeric: 0 });
         });
 
@@ -265,7 +295,7 @@ export default class Statistics implements Saveable {
                 // This makes it so the stats observable can't be accidently changed
                 set: (
                     obj: Array<KnockoutObservable<number>>,
-                    prop: number,
+                    prop: any,
                     value: number,
                 ): boolean => {
                     const result = obj[prop](value);
@@ -299,21 +329,13 @@ export default class Statistics implements Saveable {
                         return highestID;
                     }
 
-                    // If it's not an int, we do not want to set it
-                    const id = Number(prop);
-                    if (Number.isNaN(id)) {
-                        // eslint-disable-next-line no-console
-                        console.trace(`[Statistics] [${object}] Invalid property requested:`, prop);
-                        return () => 0;
-                    }
-
                     // eslint-disable-next-line no-param-reassign
-                    statistics[id] = ko.observable<number>(0).extend({ numeric: 0 });
-                    return statistics[id];
+                    statistics[prop] = ko.observable<number>(0).extend({ numeric: 0 });
+                    return statistics[prop];
                 },
 
                 // This makes it so the stats observable can't be accidently changed
-                set: (obj: any, prop: number, value: number): boolean => {
+                set: (obj: any, prop: any, value: number): boolean => {
                     const result = obj[prop](value);
                     return result === failedSetValue;
                 },
@@ -345,11 +367,12 @@ export default class Statistics implements Saveable {
 
             if (typeof input === 'object' && !ko.isObservable(input)) {
                 // Recurse objects through getSaveDataValue, to get any observable values
-                return Object.entries(input).reduce((acc, [nextKey, nextValue]) => {
+                return Object.entries(input).reduce((acc, [nextKey, nextObs]) => {
+                    const nextValue = getSaveDataValue(nextObs);
                     if (nextValue === 0) {
                         return acc;
                     }
-                    acc[nextKey] = getSaveDataValue(nextValue);
+                    acc[nextKey] = nextValue;
                     return acc;
                 }, {});
             }
@@ -362,6 +385,8 @@ export default class Statistics implements Saveable {
         // process all of them together
         [].concat(
             this.observables,
+            this.hiddenObservables,
+            this.genderObservables,
             this.arrayObservables,
             this.objectObservables,
             this.autogeneratedObservables,
@@ -375,7 +400,11 @@ export default class Statistics implements Saveable {
             return;
         }
 
-        this.observables.forEach((prop) => { this[prop](json[prop] || 0); });
+        [].concat(
+            this.observables,
+            this.hiddenObservables,
+            this.genderObservables,
+        ).forEach((prop) => { this[prop](json[prop] || 0); });
 
         this.arrayObservables.forEach((array) => {
             json[array]?.forEach((el, index) => {

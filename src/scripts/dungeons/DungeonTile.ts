@@ -1,11 +1,14 @@
+type ChestMetaData = NonNullable<{loot: Loot, tier: LootTier}>
+
 class DungeonTile {
     _isVisible: boolean;
     _isVisited: boolean;
     _hasPlayer: boolean;
-    type: KnockoutObservable<GameConstants.DungeonTile>;
+    type: KnockoutObservable<GameConstants.DungeonTileType>;
     cssClass: KnockoutObservable<string>;
+    position: Point;
 
-    constructor(type: GameConstants.DungeonTile) {
+    constructor(type: GameConstants.DungeonTileType, public metadata: ChestMetaData | null = null) {
         this._isVisible = false;
         this._isVisited = false;
         this._hasPlayer = false;
@@ -57,7 +60,12 @@ class DungeonTile {
             css.push('tile-visited');
         }
         // Add the tile type class
-        css.push(`tile-${GameConstants.DungeonTile[this.type()]}`);
+        css.push(`tile-${GameConstants.DungeonTileType[this.type()]}`);
+
+        if (this.type() === GameConstants.DungeonTileType.chest) {
+            css.push(`tile-chest-${(this.metadata as ChestMetaData).tier}`);
+        }
+
         // Join all the classes
         this.cssClass(css.join(' '));
     }

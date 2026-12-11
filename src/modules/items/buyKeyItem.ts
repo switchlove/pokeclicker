@@ -24,11 +24,15 @@ export default class BuyKeyItem extends Item {
         App.game.keyItems.gainKeyItem(this.item);
     }
 
-    isAvailable(): boolean {
-        return super.isAvailable() && !App.game.keyItems.hasKeyItem(this.item);
+    isSoldOut(): boolean {
+        return App.game.keyItems.hasKeyItem(this.item);
     }
 
     get image(): string {
         return `assets/images/keyitems/${this.name}.png`;
+    }
+
+    get description() {
+        return App.game.keyItems.itemList[this.item].description;
     }
 }

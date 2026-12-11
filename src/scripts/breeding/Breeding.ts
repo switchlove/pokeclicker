@@ -1,9 +1,8 @@
-/// <reference path="../../declarations/settings/BreedingFilters.d.ts" />
 /// <reference path="../../declarations/GameHelper.d.ts" />
 /// <reference path="../../declarations/DataStore/common/Feature.d.ts" />
 /// <reference path="../../declarations/breeding/EggType.d.ts" />
 
-import Currency = GameConstants.Currency;
+type HatcheryQueueEntry = [EggType.Pokemon, number] | [EggType.EggItem, GameConstants.EggItemType];
 
 class Breeding implements Feature {
     name = 'Breeding';
@@ -20,34 +19,12 @@ class Breeding implements Feature {
     private _eggList: Array<KnockoutObservable<Egg>>;
     private _eggSlots: KnockoutObservable<number>;
 
-    private _queueList: KnockoutObservableArray<number>;
+    private _queueList: KnockoutObservableArray<HatcheryQueueEntry>;
     public queueSlots: KnockoutObservable<number>;
 
-    public hatchList: { [name: number]: PokemonNameType[][] } = {};
-
-    constructor(private multiplier: Multiplier) {
-        this._eggList = this.defaults.eggList;
-        this._eggSlots = ko.observable(this.defaults.eggSlots);
-        this._queueList = ko.observableArray(this.defaults.queueList);
-        this.queueSlots = ko.observable(this.defaults.queueSlots);
-
-        this._eggList.forEach((egg) => {
-            egg.extend({deferred: true});
-        });
-        BreedingFilters.category.value(Settings.getSetting('breedingCategoryFilter').value);
-        BreedingFilters.region.value(Settings.getSetting('breedingRegionFilter').value);
-        BreedingFilters.type1.value(Settings.getSetting('breedingTypeFilter1').value);
-        BreedingFilters.type2.value(Settings.getSetting('breedingTypeFilter2').value);
-        BreedingFilters.shinyStatus.value(Settings.getSetting('breedingShinyFilter').value);
-        BreedingFilters.pokerus.value(Settings.getSetting('breedingPokerusFilter').value);
-        BreedingController.displayValue(Settings.getSetting('breedingDisplayFilter').value);
-        BreedingController.regionalAttackDebuff(+Settings.getSetting('breedingRegionalAttackDebuffSetting').value);
-        BreedingController.queueSizeLimit(+Settings.getSetting('breedingQueueSizeSetting').value);
-    }
-
-    initialize(): void {
-        this.hatchList[EggType.Fire] = [
-            ['Charmander', 'Vulpix', 'Growlithe', 'Ponyta'],
+    public readonly hatchList: Record<GameConstants.EggItemType, PokemonNameType[][]> = {
+        [GameConstants.EggItemType.Fire_egg]: [
+            ['Charmander', 'Vulpix', 'Growlithe', 'Magmar'],
             ['Cyndaquil', 'Slugma', 'Houndour', 'Magby'],
             ['Torchic', 'Numel'],
             ['Chimchar'],
@@ -55,9 +32,10 @@ class Breeding implements Feature {
             ['Fennekin', 'Litleo'],
             ['Litten', 'Salandit'],
             ['Scorbunny', 'Sizzlipede'],
-        ];
-        this.hatchList[EggType.Water] = [
-            ['Squirtle', 'Lapras', 'Staryu', 'Psyduck'],
+            ['Fuecoco', 'Charcadet'],
+        ],
+        [GameConstants.EggItemType.Water_egg]: [
+            ['Squirtle', 'Lapras', 'Staryu', 'Slowpoke'],
             ['Totodile', 'Wooper', 'Marill', 'Qwilfish'],
             ['Mudkip', 'Feebas', 'Clamperl'],
             ['Piplup', 'Finneon', 'Buizel'],
@@ -65,18 +43,20 @@ class Breeding implements Feature {
             ['Froakie', 'Clauncher', 'Skrelp'],
             ['Popplio', 'Wimpod', 'Mareanie'],
             ['Sobble', 'Chewtle', 'Arrokuda'],
-        ];
-        this.hatchList[EggType.Grass] = [
-            ['Bulbasaur', 'Oddish', 'Tangela', 'Bellsprout'],
+            ['Quaxly'],
+        ],
+        [GameConstants.EggItemType.Grass_egg]: [
+            ['Bulbasaur', 'Oddish', 'Tangela', 'Paras'],
             ['Chikorita', 'Hoppip', 'Sunkern'],
             ['Treecko', 'Tropius', 'Roselia'],
-            ['Turtwig', 'Carnivine', 'Budew'],
+            ['Turtwig', 'Snover', 'Budew'],
             ['Snivy', 'Pansage', 'Maractus'],
             ['Chespin', 'Skiddo', 'Phantump'],
             ['Rowlet', 'Morelull', 'Fomantis'],
             ['Grookey', 'Gossifleur','Applin'],
-        ];
-        this.hatchList[EggType.Fighting] = [
+            ['Sprigatito'],
+        ],
+        [GameConstants.EggItemType.Fighting_egg]: [
             ['Hitmonlee', 'Hitmonchan', 'Machop', 'Mankey'],
             ['Tyrogue', 'Heracross'],
             ['Makuhita', 'Meditite'],
@@ -85,8 +65,8 @@ class Breeding implements Feature {
             ['Pancham', 'Hawlucha'],
             ['Crabrawler', 'Stufful'],
             ['Falinks', 'Clobbopus', 'Galarian Farfetch\'d'],
-        ];
-        this.hatchList[EggType.Electric] = [
+        ],
+        [GameConstants.EggItemType.Electric_egg]: [
             ['Magnemite', 'Pikachu', 'Voltorb', 'Electabuzz'],
             ['Chinchou', 'Mareep', 'Elekid'],
             ['Plusle', 'Minun', 'Electrike'],
@@ -95,8 +75,8 @@ class Breeding implements Feature {
             ['Helioptile', 'Dedenne'],
             ['Togedemaru'],
             ['Toxel', 'Pincurchin', 'Morpeko'],
-        ];
-        this.hatchList[EggType.Dragon] = [
+        ],
+        [GameConstants.EggItemType.Dragon_egg]: [
             ['Dratini', 'Dragonair', 'Dragonite'],
             [],
             ['Bagon', 'Shelgon', 'Salamence'],
@@ -105,7 +85,32 @@ class Breeding implements Feature {
             ['Goomy', 'Sliggoo', 'Goodra'],
             ['Turtonator', 'Drampa', 'Jangmo-o', 'Hakamo-o', 'Kommo-o'],
             ['Dreepy', 'Drakloak', 'Dragapult', 'Duraludon'],
-        ];
+            ['Frigibax', 'Arctibax', 'Baxcalibur'],
+        ],
+        [GameConstants.EggItemType.Mystery_egg]: [
+            ['Gastly', 'Jigglypuff', 'Geodude', 'Doduo'],
+            ['Yanma', 'Stantler'],
+            ['Trapinch', 'Sableye', 'Spoink'],
+            ['Stunky', 'Bronzor'],
+            ['Vanillite', 'Drilbur'],
+            ['Carbink', 'Honedge'],
+            ['Mudbray', 'Rockruff'],
+            ['Rolycoly', 'Milcery'],
+        ],
+    };
+
+    constructor(private multiplier: Multiplier) {
+        this._eggList = this.defaults.eggList;
+        this._eggSlots = ko.observable(this.defaults.eggSlots);
+        this._queueList = ko.observableArray(this.defaults.queueList);
+        this.queueSlots = ko.observable(this.defaults.queueSlots);
+
+        Settings.getSetting('breedingQueueSizeSetting').observableValue.subscribe(() => {
+            this.updateQueueSizeLimit();
+        });
+    }
+
+    initialize(): void {
         BreedingController.initialize();
     }
 
@@ -135,17 +140,22 @@ class Breeding implements Feature {
                 }
             }
         }
+        // Uncompress queue data
+        const queueData = (json.queueList || this.defaults.queueList).map(q => Array.isArray(q) ? q : [EggType.Pokemon, q]);
         this.queueSlots(json.queueSlots ?? this.defaults.queueSlots);
-        this._queueList(json.queueList ? json.queueList : this.defaults.queueList);
+        this._queueList(queueData);
         this.hatcheryHelpers.fromJSON(json.hatcheryHelpers || []);
+        this.moveEggs();
     }
 
 
     toJSON(): Record<string, any> {
+        // Compress queue data by saving regular pokemon as just their ID, with EggType.Pokemon implied
+        const queueData = this._queueList().map(q => q[0] === EggType.Pokemon ? q[1] : q);
         return {
             eggList: this.eggList.map(egg => egg() === null ? new Egg() : egg().toJSON()),
             eggSlots: this.eggSlots,
-            queueList: this._queueList(),
+            queueList: queueData,
             queueSlots: this.queueSlots(),
             hatcheryHelpers: this.hatcheryHelpers.toJSON(),
         };
@@ -170,22 +180,29 @@ class Breeding implements Feature {
         return slots && this._queueList().length < slots;
     }
 
-    public gainEgg(e: Egg, isHelper = false) {
+    public gainEgg(e: Egg, eggSlot = -1) {
         if (e.isNone()) {
             return false;
         }
-        for (let i = 0; i < this._eggList.length; i++) {
-            if (this._eggList[i]().isNone() && (isHelper || !this.hatcheryHelpers.hired()[i])) {
-                this._eggList[i](e);
+
+        if (eggSlot === -1) {
+            // Throw egg in the first empty non-Helper slot
+            for (let i = 0; i < this._eggList.length; i++) {
+                if (this._eggList[i]().isNone() && !this.hatcheryHelpers.hired()[i]) {
+                    this._eggList[i](e);
+                    return true;
+                }
+            }
+        } else {
+            // Throw egg in the Helper slot if it's empty
+            if (this._eggList[eggSlot]?.().isNone()) {
+                this._eggList[eggSlot](e);
                 return true;
             }
         }
+
         console.error(`Error: Could not place ${EggType[e.type]} Egg`);
         return false;
-    }
-
-    public gainRandomEgg() {
-        return this.gainEgg(this.createRandomEgg());
     }
 
     public progressEggsBattle(route: number, region: GameConstants.Region) {
@@ -198,22 +215,46 @@ class Breeding implements Feature {
 
         amount = Math.round(amount);
         let index = this.eggList.length;
+        let emptySlots = 0;
         while (index-- > 0) {
             const helper = this.hatcheryHelpers.hired()[index];
             if (helper) {
                 continue;
             }
             const egg = this.eggList[index]();
+            if (egg.isNone() && index + 1 <= this._eggSlots()) {
+                emptySlots++;
+                continue;
+            }
             const partyPokemon = egg.partyPokemon();
             if (!egg.isNone() && partyPokemon && partyPokemon.canCatchPokerus() && partyPokemon.pokerus == GameConstants.Pokerus.Uninfected) {
                 partyPokemon.calculatePokerus(index);
             }
             egg.addSteps(amount, this.multiplier);
             if (this._queueList().length && egg.canHatch()) {
-                this.hatchPokemonEgg(index);
+                this.hatchPokemonEgg(index, false);
+                emptySlots++;
             }
         }
+
         this.hatcheryHelpers.addSteps(amount, this.multiplier);
+
+        if (emptySlots) {
+            // Check for any empty slots between incubating eggs, move them if a gap is found.
+            // For example, if the first empty slot is index 2 but there are 3 slots with eggs then there is a gap.
+            const firstEmptySlot = this._eggList.findIndex((egg, i) => egg().isNone() && !this.hatcheryHelpers.hired()[i]);
+            if (firstEmptySlot > -1) {
+                const slotsWithEggs = this._eggList.filter((egg, i) => !egg().isNone() && !this.hatcheryHelpers.hired()[i]).length;
+                if (firstEmptySlot < slotsWithEggs) {
+                    this.moveEggs();
+                }
+            }
+
+            // Fill empty egg slots from queue.
+            while (this._queueList().length && emptySlots--) {
+                this.nextEggFromQueue();
+            }
+        }
     }
 
     private getStepMultiplier() {
@@ -221,13 +262,18 @@ class Breeding implements Feature {
     }
 
     public addPokemonToHatchery(pokemon: PartyPokemon): boolean {
+        if (pokemon.breeding) {
+            // Prevent putting multiple copies of a pokemon in the hatchery
+            console.error(`Tried to add ${pokemon.name} to the hatchery while already being bred!`);
+            return false;
+        }
         // If they have a free eggslot, add the pokemon to the egg now
         if (this.hasFreeEggSlot()) {
             return this.gainPokemonEgg(pokemon);
         }
         // If they have a free queue, add the pokemon to the queue now
         if (this.hasFreeQueueSlot()) {
-            return this.addToQueue(pokemon);
+            return this.addPokemonToQueue(pokemon);
         }
         let message = 'You don\'t have any free egg slots';
         if (this.queueSlots()) {
@@ -240,11 +286,53 @@ class Breeding implements Feature {
         return false;
     }
 
-    public addToQueue(pokemon: PartyPokemon): boolean {
+    public addEggItemToHatchery(eggItem: GameConstants.EggItemType) {
+        if (GameConstants.EggItemType[eggItem] == undefined) {
+            // Only allow hatchable items
+            console.error('Undefined EggItem could not be added to the hatchery!');
+            return false;
+        }
+        const item = ItemList[GameConstants.EggItemType[eggItem]];
+        if (player.itemList[item.name]() <= 0) {
+            return false;
+        }
+        let success = false;
+        if (this.hasFreeEggSlot()) {
+            // If they have a free eggslot, create an egg for this item now
+            const egg = this.createItemEgg(eggItem);
+            success = this.gainEgg(egg);
+        } else if (this.hasFreeQueueSlot()) {
+            // If they have a free queue, add the pokemon to the queue now
+            const queueData: [EggType.EggItem, GameConstants.EggItemType] = [EggType.EggItem, eggItem];
+            success = this.addDataToQueue(queueData);
+        }
+        if (success) {
+            player.loseItem(GameConstants.EggItemType[eggItem], 1);
+            return true;
+        }
+        let message = 'You don\'t have any free egg slots';
+        if (this.queueSlots()) {
+            message += '<br/>Your queue is full';
+        }
+        Notifier.notify({
+            message,
+            type: NotificationConstants.NotificationOption.warning,
+        });
+        return false;
+    }
+
+    private addPokemonToQueue(pokemon: PartyPokemon): boolean {
+        const success = this.addDataToQueue([EggType.Pokemon, pokemon.id]);
+        if (success) {
+            pokemon.breeding = true;
+        }
+        return success;
+    }
+
+    private addDataToQueue(queueData: HatcheryQueueEntry): boolean {
         const queueSize = this._queueList().length;
         if (queueSize < this.usableQueueSlots()) {
-            pokemon.breeding = true;
-            this._queueList.push(pokemon.id);
+            this._queueList.push(queueData);
             return true;
         }
         return false;
@@ -252,10 +340,17 @@ class Breeding implements Feature {
 
     public removeFromQueue(index: number): boolean {
         const queueSize = this._queueList().length;
-        if (queueSize > index) {
-            const pokemonId = this._queueList.splice(index, 1)[0];
-            App.game.party._caughtPokemon().find(p => p.id == pokemonId).breeding = false;
-            return true;
+        if (queueSize > index && index >= 0) {
+            const queueData: HatcheryQueueEntry = this._queueList.splice(index, 1)[0];
+            if (queueData[0] === EggType.Pokemon) {
+                App.game.party.getPokemon(queueData[1]).breeding = false;
+                return true;
+            } else if (queueData[0] === EggType.EggItem) {
+                player.gainItem(GameConstants.EggItemType[queueData[1]], 1);
+                return true;
+            } else {
+                throw new Error(`Invalidly-typed data detected in hatchery queue: ${queueData}`);
+            }
         }
         return false;
     }
@@ -281,17 +376,18 @@ class Breeding implements Feature {
         }
     }
 
-    public gainPokemonEgg(pokemon: PartyPokemon | PokemonListData, isHelper = false): boolean {
-        if (!this.hasFreeEggSlot(isHelper)) {
+    public gainPokemonEgg(pokemon: PartyPokemon | PokemonListData, eggSlot = -1): boolean {
+        if (eggSlot === -1 && !this.hasFreeEggSlot()) {
+            // Check that an empty, non-Helper slot exists
             Notifier.notify({
                 message: 'You don\'t have any free egg slots',
                 type: NotificationConstants.NotificationOption.warning,
             });
             return false;
         }
-        const egg = this.createEgg(pokemon.id);
 
-        const success = this.gainEgg(egg, isHelper);
+        const egg = this.createEgg(pokemon.id);
+        const success = this.gainEgg(egg, eggSlot);
 
         if (success && pokemon instanceof PartyPokemon) {
             pokemon.breeding = true;
@@ -300,33 +396,48 @@ class Breeding implements Feature {
         return success;
     }
 
-    public hatchPokemonEgg(index: number): void {
+    public hatchPokemonEgg(index: number, nextEgg = true): void {
         const egg: Egg = this._eggList[index]();
         const hatched = egg.hatch();
         if (hatched) {
             this._eggList[index](new Egg());
-            this.moveEggs();
-            if (this._queueList().length) {
-                const nextEgg = this.createEgg(this._queueList.shift());
-                this.gainEgg(nextEgg);
-                if (!this._queueList().length) {
-                    Notifier.notify({
-                        message: 'Hatchery queue is empty.',
-                        type: NotificationConstants.NotificationOption.success,
-                        timeout: 1e4,
-                        sound: NotificationConstants.NotificationSound.Hatchery.empty_queue,
-                        setting: NotificationConstants.NotificationSetting.Hatchery.empty_queue,
-                    });
+            if (nextEgg) {
+                this.moveEggs();
+                if (this._queueList().length) {
+                    this.nextEggFromQueue();
                 }
             }
         }
     }
 
-    public moveEggs(): void {
-        const tempEggList = App.game.breeding._eggList.filter(egg => egg().type != EggType.None);
+    private nextEggFromQueue(): void {
+        const nextInQueue = this._queueList.shift();
+        let nextEgg;
+        if (nextInQueue[0] === EggType.Pokemon) {
+            nextEgg = this.createEgg(nextInQueue[1]);
+        } else if (nextInQueue[0] === EggType.EggItem) {
+            nextEgg = this.createItemEgg(nextInQueue[1]);
+        }
+        this.gainEgg(nextEgg);
+        if (!this._queueList().length) {
+            Notifier.notify({
+                message: 'Hatchery queue is empty.',
+                type: NotificationConstants.NotificationOption.success,
+                timeout: 1e4,
+                sound: NotificationConstants.NotificationSound.Hatchery.empty_queue,
+                setting: NotificationConstants.NotificationSetting.Hatchery.empty_queue,
+            });
+        }
+    }
 
+    public moveEggs(): void {
+        const tempEggList = App.game.breeding._eggList.filter((egg, i) => egg().type != EggType.None && !this.hatcheryHelpers.hired()[i]);
+        let tempEggIndex = 0;
         this._eggList.forEach((egg, index) => {
-            egg(tempEggList[index] ? tempEggList[index]() : new Egg());
+            if (this.hatcheryHelpers.hired()[index]) {
+                return;
+            }
+            egg(tempEggList[tempEggIndex] ? tempEggList[tempEggIndex++]() : new Egg());
         });
     }
 
@@ -335,50 +446,25 @@ class Breeding implements Feature {
         return new Egg(type, this.getSteps(dataPokemon.eggCycles), pokemonId);
     }
 
-    public createTypedEgg(type: EggType): Egg {
-        const hatchList = this.hatchList[type];
+    private createItemEgg(eggItem: GameConstants.EggItemType): Egg {
+        const hatchIndex = eggItem === GameConstants.EggItemType.Mystery_egg ? Rand.fromEnum(GameConstants.EggItemType) : eggItem;
+        const hatchList = this.hatchList[hatchIndex] as PokemonNameType[][];
         const hatchable = hatchList.slice(0, player.highestRegion() + 1).filter(list => list.length);
 
         // highest region has 1/ratio chance, next highest has 1/(ratio ^ 2), etc.
         // Leftover is given to Kanto, making Kanto and Johto equal chance
         const ratio = 2;
         const possibleHatches = GameConstants.expRandomElement(hatchable, ratio);
-
         const pokemonName = Rand.fromArray(possibleHatches);
         const pokemonId = PokemonHelper.getPokemonByName(pokemonName).id;
-        return this.createEgg(pokemonId, type);
-    }
-
-    public createRandomEgg(): Egg {
-        const type = +Rand.fromArray(Object.keys(this.hatchList));
-        const egg = this.createTypedEgg(type);
-        egg.type = EggType.Mystery;
-        return egg;
-    }
-
-    public createFossilEgg(fossil: string): Egg {
-        const pokemonName: PokemonNameType = GameConstants.FossilToPokemon[fossil];
-        const pokemonNativeRegion = PokemonHelper.calcNativeRegion(pokemonName);
-        let fossilEgg: Egg;
-        if (pokemonNativeRegion > player.highestRegion()) {
-            Notifier.notify({
-                message: 'You must progress further before you can uncover this fossil Pokémon!',
-                type: NotificationConstants.NotificationOption.warning,
-                timeout: 5e3,
-            });
-            fossilEgg = new Egg();
-        } else {
-            const pokemonId = PokemonHelper.getPokemonByName(pokemonName).id;
-            fossilEgg = this.createEgg(pokemonId, EggType.Fossil);
-        }
-        return fossilEgg;
+        return this.createEgg(pokemonId, EggType.EggItem);
     }
 
     public getSteps(eggCycles: number) {
         if (eggCycles === undefined) {
             return 500;
         } else {
-            return eggCycles * 40;
+            return eggCycles * GameConstants.EGG_CYCLE_MULTIPLIER;
         }
     }
 
@@ -391,7 +477,7 @@ class Breeding implements Feature {
             return pokemonName;
         } else {
             // Recurse onto its devolution
-            return this.calculateBaseForm(devolution);
+            return devolution;
         }
     }
 
@@ -407,7 +493,7 @@ class Breeding implements Feature {
     }
 
     public nextEggSlotCost(): Amount {
-        return new Amount(this.getEggSlotCost(this.eggSlots + 1), Currency.questPoint);
+        return new Amount(this.getEggSlotCost(this.eggSlots + 1), GameConstants.Currency.questPoint);
     }
 
     // Knockout getters/setters
@@ -419,7 +505,7 @@ class Breeding implements Feature {
         this._eggSlots(value);
     }
 
-    get queueList(): KnockoutObservable<Array<number>> {
+    get queueList(): KnockoutObservable<Array<HatcheryQueueEntry>> {
         return this._queueList;
     }
 
@@ -449,14 +535,14 @@ class Breeding implements Feature {
     }
 
     getAllCaughtStatus(): CaughtStatus {
-        return GameHelper.enumNumbers(EggType).reduce((status: CaughtStatus, type: EggType) => {
+        return GameHelper.enumNumbers(GameConstants.EggItemType).reduce((status: CaughtStatus, type: GameConstants.EggItemType) => {
             return this.hatchList[type]
                 ? Math.min(status, this.getTypeCaughtStatus(type))
                 : status;
         }, CaughtStatus.CaughtShiny);
     }
 
-    getTypeCaughtStatus(type: EggType): CaughtStatus {
+    getTypeCaughtStatus(type: GameConstants.EggItemType): CaughtStatus {
         const hatchList = this.hatchList[type];
         if (!hatchList) {
             return CaughtStatus.NotCaught;
@@ -479,12 +565,12 @@ class Breeding implements Feature {
     }
 
     public usableQueueSlots = ko.pureComputed(() => {
-        const queueSizeSetting = BreedingController.queueSizeLimit();
-        return queueSizeSetting > -1 ? queueSizeSetting : this.queueSlots();
+        const queueSizeSetting = +Settings.getSetting('breedingQueueSizeSetting').observableValue();
+        return queueSizeSetting > -1 ? Math.min(queueSizeSetting, this.queueSlots()) : this.queueSlots();
     });
 
-    public updateQueueSizeLimit(size: number) {
-        BreedingController.queueSizeLimit(size);
+    public updateQueueSizeLimit() {
+        const size = Settings.getSetting('breedingQueueSizeSetting').value;
         if (size == 0) {
             this.clearQueue();
         } else if (size > 0) {
@@ -492,5 +578,13 @@ class Breeding implements Feature {
                 this.removeFromQueue(i - 1);
             }
         }
+    }
+
+    public fireAllButtonTooltip(): string {
+        let str = '';
+        this.hatcheryHelpers.hired().forEach(x => {
+            str += `<img src="assets/images/profile/trainer-${x.trainerSprite}.png" width="20px">&nbsp; ${x.name} <img src="assets/images/currency/${GameConstants.Currency[x.cost.currency]}.svg" width="20px">&nbsp;${(x.cost.amount).toLocaleString('en-US')} <br/>`;
+        });
+        return str;
     }
 }

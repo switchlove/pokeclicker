@@ -45,16 +45,16 @@ export default class OakItems implements Feature {
                 false, [1.25, 1.30, 1.35, 1.40, 1.45, 1.50], 1, 60, 1),
             new OakItem(OakItemType.Shiny_Charm, 'Shiny Charm', 'Encounter shinies more often',
                 true, [1.50, 1.60, 1.70, 1.80, 1.90, 2.00], 1, 70, 150),
-            new OakItem(OakItemType.Blaze_Cassette, 'Blaze Cassette', 'Hatch eggs faster',
+            new OakItem(OakItemType.Magma_Stone, 'Magma Stone', 'Hatch eggs faster',
                 false, [1.50, 1.60, 1.70, 1.80, 1.90, 2.00], 1, 80, 10),
-            new OakItem(OakItemType.Cell_Battery, 'Cell Battery', 'More passive mining energy regen',
-                false, [1.5, 1.6, 1.7, 1.8, 1.9, 2], 1, 90, 20),
+            new OakItem(OakItemType.Cell_Battery, 'Cell Battery', 'Reduce the charges needed to discharge',
+                false, [-5, -10, -15, -20, -25, -30], 0, 90, 1, [5, 10, 30, 60, 150], undefined, undefined, ' Charges'),
             new BoughtOakItem(OakItemType.Squirtbottle, 'Squirtbottle', 'Increases the chance of berry mutations', 'Johto Berry Master',
                 true, [1.25, 1.5, 1.75, 2, 2.25, 2.5], 1, 10, undefined, undefined, AmountFactory.createArray([2000, 5000, 10000, 20000, 50000], Currency.farmPoint)),
-            new BoughtOakItem(OakItemType.Sprinklotad, 'Sprinklotad', 'Increases the chance of berry replants', 'Hoenn Berry Master',
-                true, [1.15, 1.3, 1.45, 1.6, 1.75, 1.9], 1, 2, undefined, undefined, AmountFactory.createArray([2000, 5000, 10000, 20000, 50000], Currency.farmPoint)),
-            new BoughtOakItem(OakItemType.Explosive_Charge, 'Explosive Charge', 'All new mining layers start with damaged tiles', 'Cinnabar Island Shop',
-                true, [2, 4, 7, 11, 15, 20], 1, 50, undefined, undefined, AmountFactory.createArray([50000, 100000, 400000, 1000000, 2000000], Currency.money)),
+            new BoughtOakItem(OakItemType.Sprinklotad, 'Sprinklotad', 'Increases the duration of Mulch', 'Hoenn Berry Master',
+                true, [1.25, 1.40, 1.55, 1.70, 1.85, 2.00], 1, 1, undefined, undefined, AmountFactory.createArray([2000, 5000, 10000, 20000, 50000], Currency.farmPoint)),
+            new BoughtOakItem(OakItemType.Explosive_Charge, 'Explosive Charge', 'Increases the number of tiles the Bomb tool can target', 'Cinnabar Island Shop',
+                true, [1, 2, 3, 6, 8, 10], 1, 50, undefined, undefined, AmountFactory.createArray([50000, 100000, 400000, 1000000, 2000000], Currency.money), ''),
             new BoughtOakItem(OakItemType.Treasure_Scanner, 'Treasure Scanner', 'Chance to multiply mining rewards', 'Cinnabar Island Shop',
                 true, [4, 8, 12, 16, 20, 24], 1, 25, undefined, undefined, AmountFactory.createArray([50000, 100000, 250000, 500000, 1000000], Currency.money), '%'),
         ];
@@ -63,7 +63,7 @@ export default class OakItems implements Feature {
         this.addMultiplier('exp', OakItemType.Exp_Share);
         this.addMultiplier('money', OakItemType.Amulet_Coin);
         this.addMultiplier('shiny', OakItemType.Shiny_Charm);
-        this.addMultiplier('eggStep', OakItemType.Blaze_Cassette);
+        this.addMultiplier('eggStep', OakItemType.Magma_Stone);
 
         this.itemList.forEach((i) => i.levelKO.subscribe(() => this.maxLevelOakItems(this.itemList.filter((i2) => i2.isMaxLevel()).length)));
     }
@@ -185,7 +185,7 @@ export default class OakItems implements Feature {
     }
 
     private addMultiplier(type: keyof typeof MultiplierType, item: OakItemType) {
-        this.multiplier.addBonus(type, this.createMultiplierFunction(item));
+        this.multiplier.addBonus(type, this.createMultiplierFunction(item), this.itemList[item].displayName);
     }
 
     private createMultiplierFunction(item: OakItemType): GetMultiplierFunction {

@@ -1,0 +1,13 @@
+{
+  "name": "acsrq-route-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generates the ACSRQ route order from the live game's Shiny Movement requirements, diffs it against the published route guide and writes a regenerated route-guide.html.",
+  "scripts": {
+    "generate": "node generate.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

@@ -1,10 +1,10 @@
-class EvolutionStone extends CaughtIndicatingItem {
+class EvolutionStone extends PokerusIndicatingItem {
 
     type: GameConstants.StoneType;
     public unlockedRegion: GameConstants.Region;
 
-    constructor(type: GameConstants.StoneType, basePrice: number, currency: GameConstants.Currency = GameConstants.Currency.questPoint, displayName: string, unlockedRegion?: GameConstants.Region) {
-        super(GameConstants.StoneType[type], basePrice, currency, undefined, displayName, 'An evolution item. See your Item Bag for more information.', 'evolution');
+    constructor(type: GameConstants.StoneType, basePrice: number, currency: GameConstants.Currency = GameConstants.Currency.questPoint, displayName: string, unlockedRegion?: GameConstants.Region, options?: ShopOptions) {
+        super(GameConstants.StoneType[type], basePrice, currency, options, displayName, 'An evolution item. See your Item Bag for more information.', 'evolution');
         this.type = type;
         this.unlockedRegion = unlockedRegion;
     }
@@ -19,30 +19,40 @@ class EvolutionStone extends CaughtIndicatingItem {
         return shiny;
     }
 
-    getCaughtStatus = ko.pureComputed((): CaughtStatus => {
-        // Only include Pokémon which have evolutions
-        const unlockedEvolutions = pokemonList.filter((p: PokemonListData) => p.evolutions)
-            // only include base Pokémon we have caught
-            .filter(p => PartyController.getCaughtStatusByName(p.name))
-            // Map to the evolution which uses this stone type
-            .map((p: PokemonListData) => p.evolutions.filter(e => e.trigger === EvoTrigger.STONE && (e as StoneEvoData).stone === this.type))
-            // Flatten the array (in case of multiple evolutions)
-            .flat()
-            // Ensure the we actually found an evolution
-            .filter(evolution => evolution)
-            // Filter out any Pokémon which can't be obtained yet (future region)
-            .filter(evolution => PokemonHelper.calcNativeRegion(evolution.evolvedPokemon) <= player.highestRegion())
-            // Finally get the evolution
-            .map(evolution => evolution.evolvedPokemon);
+    pokemonWithEvolution = ko.pureComputed(() => PartyController.getPokemonsWithEvolution(this.type))
 
-        if (unlockedEvolutions.length == 0) {
+    getCaughtStatus = ko.pureComputed((): CaughtStatus => {
+        const statuses = this.pokemonWithEvolution().flatMap(
+            (pokemon) => PartyController.getStoneEvolutionsCaughtData(pokemon.id, this.type)
+        );
+
+        return statuses.length > 0
+            ? statuses.reduce((lowest, { status }) => Math.min(lowest, status), CaughtStatus.CaughtShiny)
+            : undefined;
+    });
+
+    getPokerusStatus = ko.pureComputed((): GameConstants.Pokerus => {
+        const statuses = this.pokemonWithEvolution().flatMap(
+            (pokemon) => PartyController.getStoneEvolutionsPokerusData(pokemon.id, this.type)
+        );
+
+        return statuses.length > 0
+            ? statuses.reduce((lowest, { status }) => Math.min(lowest, status), GameConstants.Pokerus.Resistant)
+            : undefined;
+    });
+
+    getPokerusProgress = ko.pureComputed((): string => {
+        const statuses = this.pokemonWithEvolution().flatMap(
+            (pokemon) => PartyController.getStoneEvolutionsPokerusData(pokemon.id, this.type)
+        );
+
+        if (statuses.length > 0) {
+            const current = statuses.reduce((progress, { evs }) => progress += Math.min(50, evs) , 0);
+            const total = statuses.length * 50;
+            return total === current ? 'All Pokémon are resistant!' : `EVs until all Pokémon are resistant: ${current} / ${total}`;
+        } else {
             return undefined;
         }
-
-        // Calculate the lowest caught status
-        return unlockedEvolutions.reduce((status: CaughtStatus, pokemonName: PokemonNameType) => {
-            return Math.min(status, PartyController.getCaughtStatusByName(pokemonName));
-        }, CaughtStatus.CaughtShiny);
     });
 
     init() {
@@ -94,11 +104,12 @@ ItemList.Black_DNA         = new EvolutionStone(GameConstants.StoneType.Black_DN
 ItemList.White_DNA         = new EvolutionStone(GameConstants.StoneType.White_DNA, 2500, undefined, 'White DNA');
 ItemList.Sachet            = new EvolutionStone(GameConstants.StoneType.Sachet, 2500, undefined , 'Sachet');
 ItemList.Whipped_dream     = new EvolutionStone(GameConstants.StoneType.Whipped_dream, 2500, undefined , 'Whipped Dream');
-ItemList.Key_stone          = new EvolutionStone(GameConstants.StoneType.Key_stone, 25000, GameConstants.Currency.battlePoint, 'Key Stone', GameConstants.Region.kalos);
+ItemList.Key_stone         = new EvolutionStone(GameConstants.StoneType.Key_stone, 250, GameConstants.Currency.battlePoint, 'Key Stone', GameConstants.Region.kalos, {multiplier: 1.1, multiplierDecrease: false});
 ItemList.Ice_stone         = new EvolutionStone(GameConstants.StoneType.Ice_stone, 2500, undefined , 'Ice Stone');
 ItemList.Solar_light       = new EvolutionStone(GameConstants.StoneType.Solar_light, 2500, undefined, 'Solar Light');
 ItemList.Lunar_light       = new EvolutionStone(GameConstants.StoneType.Lunar_light, 2500, undefined, 'Lunar Light');
-ItemList.Pure_light       = new EvolutionStone(GameConstants.StoneType.Pure_light, 2500, undefined, 'Pure Light');
+ItemList.Pure_light        = new EvolutionStone(GameConstants.StoneType.Pure_light, 2500, undefined, 'Pure Light');
+ItemList.Crystallized_shadow = new EvolutionStone(GameConstants.StoneType.Crystallized_shadow, 2500, undefined, 'Crystallized Shadow');
 ItemList.Sweet_apple       = new EvolutionStone(GameConstants.StoneType.Sweet_apple, 5000, undefined , 'Sweet Apple');
 ItemList.Tart_apple        = new EvolutionStone(GameConstants.StoneType.Tart_apple, 5000, undefined , 'Tart Apple');
 ItemList.Cracked_pot       = new EvolutionStone(GameConstants.StoneType.Cracked_pot, 5000, undefined , 'Cracked Pot');
@@ -106,3 +117,12 @@ ItemList.Galarica_cuff     = new EvolutionStone(GameConstants.StoneType.Galarica
 ItemList.Galarica_wreath   = new EvolutionStone(GameConstants.StoneType.Galarica_wreath, 5000, undefined , 'Galarica Wreath');
 ItemList.Black_mane_hair   = new EvolutionStone(GameConstants.StoneType.Black_mane_hair, 2500, undefined, 'Black Mane Hair');
 ItemList.White_mane_hair   = new EvolutionStone(GameConstants.StoneType.White_mane_hair, 2500, undefined, 'White Mane Hair');
+ItemList.Black_augurite    = new EvolutionStone(GameConstants.StoneType.Black_augurite, 500, undefined , 'Black Augurite');
+ItemList.Peat_block        = new EvolutionStone(GameConstants.StoneType.Peat_block, 5000, GameConstants.Currency.diamond, 'Peat Block');
+ItemList.Auspicious_armor  = new EvolutionStone(GameConstants.StoneType.Auspicious_armor, 5000, undefined , 'Auspicious Armor');
+ItemList.Malicious_armor   = new EvolutionStone(GameConstants.StoneType.Malicious_armor, 5000, undefined , 'Malicious Armor');
+ItemList.Leaders_crest     = new EvolutionStone(GameConstants.StoneType.Leaders_crest, 5000, undefined , 'Leader\'s Crest');
+ItemList.Gimmighoul_coin   = new EvolutionStone(GameConstants.StoneType.Gimmighoul_coin, 5000, undefined , 'Gimmighoul Coin');
+ItemList.Syrupy_apple      = new EvolutionStone(GameConstants.StoneType.Syrupy_apple, 5000, undefined , 'Syrupy Apple');
+ItemList.Unremarkable_teacup   = new EvolutionStone(GameConstants.StoneType.Unremarkable_teacup, 5000, undefined , 'Unremarkable Teacup');
+ItemList.Metal_alloy       = new EvolutionStone(GameConstants.StoneType.Metal_alloy, 5000, undefined , 'Metal Alloy');

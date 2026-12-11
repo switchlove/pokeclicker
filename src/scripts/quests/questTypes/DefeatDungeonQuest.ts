@@ -10,6 +10,9 @@ class DefeatDungeonQuest extends Quest implements QuestInterface {
     ) {
         super(amount, reward);
         this.region = GameConstants.getDungeonRegion(this.dungeon);
+        if (this.region == GameConstants.Region.none) {
+            throw new Error(`Invalid dungeon for quest: ${this.dungeon}`);
+        }
         this.focus = App.game.statistics.dungeonsCleared[GameConstants.getDungeonIndex(this.dungeon)];
     }
 
@@ -50,8 +53,10 @@ class DefeatDungeonQuest extends Quest implements QuestInterface {
         return super.randomizeReward(reward);
     }
 
-    get description(): string {
-        return `Defeat the ${this.dungeon} dungeon in ${GameConstants.camelCaseToString(GameConstants.Region[this.region])} ${this.amount.toLocaleString('en-US')} times.`;
+    get defaultDescription(): string {
+        const { subRegion } = TownList[this.dungeon];
+        const subRegionName = SubRegions.getSubRegionById(this.region, subRegion).name;
+        return `Defeat the ${this.dungeon} dungeon in ${subRegionName} ${this.amount.toLocaleString('en-US')} times.`;
     }
 
     toJSON() {

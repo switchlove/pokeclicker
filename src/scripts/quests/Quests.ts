@@ -28,13 +28,13 @@ class Quests implements Saveable {
 
     // Get current quests by status
     public completedQuests: KnockoutComputed<Array<Quest>> = ko.pureComputed(() => {
-        return this.questList().filter(quest => quest.isCompleted());
+        return this.sortedQuestList().filter(quest => quest.claimed());
     });
     public currentQuests: KnockoutComputed<Array<Quest>> = ko.pureComputed(() => {
-        return this.questList().filter(quest => quest.inProgress() && !quest.claimed());
+        return this.questList().filter(quest => quest.inProgress());
     });
     public incompleteQuests: KnockoutComputed<Array<Quest>> =  ko.pureComputed(() => {
-        return this.questList().filter(quest => !quest.isCompleted());
+        return this.questList().filter(quest => !quest.claimed());
     });
     public sortedQuestList: KnockoutComputed<Array<Quest>> = ko.pureComputed(() => {
         const list = [...this.questList()];
@@ -73,7 +73,7 @@ class Quests implements Saveable {
      * Gets a quest line by name
      * @param name The quest line name
      */
-    getQuestLine(name: string) {
+    getQuestLine(name: QuestLineNameType) {
         return this.questLines().find(ql => ql.name.toLowerCase() == name.toLowerCase());
     }
 
@@ -111,24 +111,25 @@ class Quests implements Saveable {
         const quest  = this.questList()[index];
         if (quest && quest.isCompleted() && !quest.claimed()) {
             quest.claim();
+            if (player.highestRegion() >= GameConstants.Region.kalos && App.game.party.alreadyCaughtPokemonByName('Medicham') && !player.hasMegaStone(GameConstants.MegaStoneType.Medichamite)) {
+                if (Rand.chance(Math.max(0, (App.game.quests.level() - 15) / 8192))) {
+                    player.gainMegaStone(GameConstants.MegaStoneType.Medichamite);
+                }
+            }
             // Once the player completes every available quest, refresh the list for free
             if (this.allQuestClaimed()) {
+                const bonus = this.calcListBonus();
+                App.game.wallet.gainQuestPoints(bonus);
                 this.refreshQuests(true);
                 // Give player a free refresh
                 this.freeRefresh(true);
                 Notifier.notify({
-                    message: '<i>All quests completed. Your quest list has been refreshed.</i>',
+                    message: `All quests completed. Your quest list has been refreshed and you gained an extra <img src="./assets/images/currency/questPoint.svg" height="24px"/> ${bonus.toLocaleString('en-US')}.`,
                     type: NotificationConstants.NotificationOption.info,
                     timeout: 1e4,
                     setting: NotificationConstants.NotificationSetting.General.quest_completed,
                 });
             }
-
-            // Track quest completion and total quest completed
-            LogEvent('completed quest',
-                'quests',
-                `level (${this.level()})`,
-                App.game.statistics.questsCompleted());
         } else {
             console.trace('cannot claim quest..');
             Notifier.notify({
@@ -136,6 +137,16 @@ class Quests implements Saveable {
                 type: NotificationConstants.NotificationOption.danger,
             });
         }
+    }
+
+    public calcListBonus(): number {
+        const level = this.level();
+        const part = this.calcListBonusPercent(level);
+        return Math.round(this.questList().reduce((acc, q) => acc + q.pointsReward, 0) * part);
+    }
+
+    public calcListBonusPercent(level: number): number {
+        return Math.max(0.1, Math.min(5000 + level * 100, (2 * level) ** 2 + 100) / 10000);
     }
 
     public addXP(amount: number) {
@@ -158,8 +169,6 @@ class Quests implements Saveable {
                 LogBookTypes.QUEST,
                 createLogContent.questLevelUp({ level: this.level().toLocaleString() })
             );
-            // Track when users gains a quest level and how long it took in seconds
-            LogEvent('gain quest level', 'quests', `level (${this.level()})`, App.game.statistics.secondsPlayed());
         }
     }
 
@@ -192,14 +201,13 @@ class Quests implements Saveable {
                 App.game.wallet.loseAmount(this.getRefreshCost());
             }
 
-            // Track when users refreshes the quest list and how much it cost
-            LogEvent('refresh quest list',
-                'quests',
-                `level (${this.level()})`,
-                free ? 0 : this.getRefreshCost().amount);
-
             this.freeRefresh(false);
             GameHelper.incrementObservable(this.refreshes);
+
+            if (this.completedQuests().length === 0) {
+                AchievementHandler.unlockAchievement('Picky Quester');
+            }
+
             this.generateQuestList();
         } else {
             Notifier.notify({
@@ -217,14 +225,18 @@ class Quests implements Saveable {
         return App.game.wallet.hasAmount(this.getRefreshCost());
     }
 
+    public isRefreshFree(): boolean {
+        return this.freeRefresh() || this.getRefreshCost().amount == 0;
+    }
+
     /**
      * Formula for the Money cost for refreshing quests
-     * @returns 0 when all quests are complete, ~1 million when none are
+     * @returns 0 when all but 1 quests are complete, ~1 million when none are
      */
     public getRefreshCost(): Amount {
         // If we have a free refersh, just assume all the quest are completed
-        const notComplete = this.freeRefresh() ? 0 : this.incompleteQuests().length;
-        const cost = Math.floor((250000 * Math.LOG10E * Math.log(Math.pow(notComplete, 4) + 1)) / 1000) * 1000;
+        const notComplete = this.freeRefresh() ? 0 : this.incompleteQuests().length - 1;
+        const cost = Math.floor((250000 / Math.log(9) * Math.log(Math.pow(notComplete, 4) + 1)) / 1000) * 1000;
         return new Amount(Math.max(0, Math.min(1e6, cost)), GameConstants.Currency.money);
     }
 
@@ -246,7 +258,7 @@ class Quests implements Saveable {
      * Determines if all quests have been completed and claimed.
      */
     public allQuestClaimed() {
-        return !this.incompleteQuests().length && !this.currentQuests().length;
+        return !this.incompleteQuests().length;
     }
 
     /**
@@ -278,6 +290,12 @@ class Quests implements Saveable {
         return 100 * (this.xp() - requiredForCurrent) / (requiredForNext - requiredForCurrent);
     }
 
+    public questProgressTooltip() {
+        const level = this.level();
+        const xp = this.xp();
+        return {title : `${(xp - this.levelToXP(level)).toLocaleString('en-US')} / ${(this.levelToXP(level + 1) - this.levelToXP(level)).toLocaleString('en-US')}`, trigger : 'hover' };
+    }
+
     public isDailyQuestsUnlocked() {
         return QuestLineHelper.isQuestLineCompleted('Tutorial Quests');
     }
@@ -307,17 +325,23 @@ class Quests implements Saveable {
                 if (questLine.state == QuestLineState.inactive) {
                     return;
                 }
-                const ql = this.getQuestLine(questLine.name);
+                const ql = this.getQuestLine(questLine.name as QuestLineNameType);
                 if (ql) {
                     ql.state(questLine.state);
-                    if (questLine.state == QuestLineState.started) {
+                    if (questLine.state == QuestLineState.started || questLine.state == QuestLineState.suspended) {
                         if (ql.quests()[questLine.quest] instanceof MultipleQuestsQuest) {
                             ql.resumeAt(questLine.quest, 0);
                             ql.curQuestObject().quests.forEach((q, i) => {
+                                if (questLine?.initial[i] === true) {
+                                    return q.complete(true);
+                                }
                                 q.initial(questLine?.initial[i] ?? 0);
                             });
                         } else {
                             ql.resumeAt(questLine.quest, questLine.initial);
+                        }
+                        if (questLine.state == QuestLineState.suspended) {
+                            ql.suspendQuest(true);
                         }
                     }
                 }

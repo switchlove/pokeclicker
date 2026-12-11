@@ -1,10 +1,28 @@
-import { Computed } from 'knockout';
-import { MaxIDPerRegion, Region, BattlePokemonGender } from '../GameConstants';
-import { PokemonNameType } from './PokemonNameType';
+import type { Computed } from 'knockout';
+import {
+    MaxIDPerRegion,
+    Region,
+    BattlePokemonGender,
+    PokemonStatisticsType,
+    ShadowStatus,
+    MegaStoneType,
+} from '../GameConstants';
+import type { PokemonNameType } from './PokemonNameType';
 import P from './mapProvider';
 import PokemonType from '../enums/PokemonType';
 import DataPokemon from './DataPokemon';
 import GameHelper from '../GameHelper';
+import MegaEvolveRequirement from '../requirements/MegaEvolveRequirement';
+import type MegaStoneItem from '../items/MegaStoneItem';
+import { ItemList } from '../items/ItemList';
+import Settings from '../settings/Settings';
+import type { TmpPartyPokemonType } from '../TemporaryScriptTypes';
+
+// TODO remove when Dungeon is ported to modules
+declare class Dungeon {
+    public allShadowPokemon(): Array<PokemonNameType>;
+}
+declare const dungeonList: { [dungeonName: string]: Dungeon };
 
 // eslint-disable-next-line import/prefer-default-export
 export function calcNativeRegion(pokemonName: PokemonNameType) {
@@ -61,28 +79,34 @@ export function typeIdToString(id: number) {
     return PokemonType[id];
 }
 
-export function getImage(pokemonId: number, shiny: boolean = undefined, gender: boolean = undefined): string {
+export function getImage(pokemonId: number, shiny: boolean = undefined, gender: BattlePokemonGender = undefined, shadow: ShadowStatus = undefined): string {
     let src = 'assets/images/';
-    if (shiny === undefined) {
-        // eslint-disable-next-line no-param-reassign
-        shiny = App.game.party.alreadyCaughtPokemon(pokemonId, true)
-            && !App.game.party.getPokemon(pokemonId)?.hideShinyImage();
+    let showShiny = shiny;
+    let showFemale = gender === BattlePokemonGender.Female;
+    let showShadow = shadow === ShadowStatus.Shadow;
+    const partyPokemon = App.game.party.getPokemon(pokemonId);
+    if (partyPokemon) {
+        if (shiny === undefined) {
+            showShiny = partyPokemon.shiny && !partyPokemon.hideShinyImage() && !Settings.getSetting('partyHideShinySprites').observableValue();
+        }
+        if (gender === undefined) {
+            showFemale = partyPokemon.defaultFemaleSprite();
+        }
+        if (shadow === undefined) {
+            showShadow = partyPokemon.shadow === ShadowStatus.Shadow
+                || (partyPokemon.shadow === ShadowStatus.Purified && (partyPokemon.showShadowImage || Settings.getSetting('partyShowPurifiedShadowSprites').observableValue()));
+        }
     }
-    if (gender === undefined) {
-        // eslint-disable-next-line no-param-reassign
-        gender = App.game.party.getPokemon(pokemonId)?.defaultFemaleSprite() ?? false;
-    }
-
-    if (shiny) {
+    if (showShiny) {
         src += 'shiny';
+    }
+    if (showShadow) {
+        src += 'shadow';
     }
     let genderString = '';
     // If Pokémon is female, use the female sprite, otherwise use the male/genderless one
-    const hasDiff = this.getPokemonById(pokemonId).gender.visualDifference;
-    if (hasDiff) {
-        if (gender) {
-            genderString = '-f';
-        }
+    if (showFemale && this.getPokemonById(pokemonId).gender.visualDifference) {
+        genderString = '-f';
     }
     src += `pokemon/${pokemonId}${genderString}.png`;
     return src;
@@ -104,33 +128,62 @@ export function displayName(englishName: string): Computed<string> {
     return App.translation.get(englishName, 'pokemon');
 }
 
+export function matchPokemonByNames(pattern: RegExp, pokemonName: PokemonNameType, pokemon?: TmpPartyPokemonType) {
+    const partyName = (pokemon || App.game.party.getPokemonByName(pokemonName))?.displayName;
+    return pattern.test(displayName(pokemonName)()) || pattern.test(pokemonName) || (partyName && pattern.test(partyName));
+}
+
+export function hasMegaEvolution(pokemonName: PokemonNameType): boolean {
+    return !!P.pokemonMap[pokemonName].evolutions?.some((e) => e.restrictions.some((r) => r instanceof MegaEvolveRequirement));
+}
+
+export function hasUncaughtMegaEvolution(pokemonName: PokemonNameType): boolean {
+    return !!P.pokemonMap[pokemonName].evolutions?.some((e) => !App.game.party.alreadyCaughtPokemonByName(e.evolvedPokemon) && e.restrictions.some((r) => r instanceof MegaEvolveRequirement));
+}
+
+export function isMegaEvolution(pokemonName: PokemonNameType): boolean {
+    return PokemonLocations.getPokemonPrevolution(pokemonName).some((e) => e.evolvedPokemon == pokemonName && e.restrictions.some((r) => r instanceof MegaEvolveRequirement));
+}
+
+export function getMegaStones(pokemonName: PokemonNameType): MegaStoneItem[] {
+    return GameHelper.enumStrings(MegaStoneType)
+        .filter(s => (ItemList[s] as MegaStoneItem)?.basePokemon == pokemonName)
+        .map(s => ItemList[s] as MegaStoneItem);
+}
+
+export function hasGigantamaxForm(pokemonName: PokemonNameType): boolean {
+    return P.pokemonMap[`Gigantamax ${pokemonName}`].id > 0 || P.pokemonMap[`Eternamax ${pokemonName}`].id > 0;
+}
+
+export function hasUncaughtGigantamaxForm(pokemonName: PokemonNameType): boolean {
+    let gmaxForm = P.pokemonMap[`Gigantamax ${pokemonName}`];
+    if (gmaxForm.id <= 0) {
+        gmaxForm = P.pokemonMap[`Eternamax ${pokemonName}`];
+    }
+    return gmaxForm.id > 0 && !App.game.party.alreadyCaughtPokemon(gmaxForm.id);
+}
+
+export function isGigantamaxForm(pokemonName: PokemonNameType): boolean {
+    return pokemonName.startsWith('Gigantamax') || pokemonName.startsWith('Eternamax');
+}
+
+export const getAllShadowPokemon = ko.pureComputed((): Set<PokemonNameType> => {
+    return new Set(Object.values(dungeonList).flatMap(d => d.allShadowPokemon()));
+});
+
 // To have encounter/caught/defeat/hatch statistics in a single place
-export function incrementPokemonStatistics(pokemonId: number, statistic: string, shiny: boolean, gender: number) {
+export function incrementPokemonStatistics(pokemonId: number, statistic: PokemonStatisticsType, shiny: boolean, gender: BattlePokemonGender, shadow: ShadowStatus) {
     const pokemonStatistics = {
         Captured: App.game.statistics.pokemonCaptured[pokemonId],
         Defeated: App.game.statistics.pokemonDefeated[pokemonId],
         Encountered: App.game.statistics.pokemonEncountered[pokemonId],
         Hatched: App.game.statistics.pokemonHatched[pokemonId],
-        MaleCaptured: App.game.statistics.malePokemonCaptured[pokemonId],
-        MaleDefeated: App.game.statistics.malePokemonDefeated[pokemonId],
-        MaleEncountered: App.game.statistics.malePokemonEncountered[pokemonId],
-        MaleHatched: App.game.statistics.malePokemonHatched[pokemonId],
-        FemaleCaptured: App.game.statistics.femalePokemonCaptured[pokemonId],
-        FemaleDefeated: App.game.statistics.femalePokemonDefeated[pokemonId],
-        FemaleEncountered: App.game.statistics.femalePokemonEncountered[pokemonId],
-        FemaleHatched: App.game.statistics.femalePokemonHatched[pokemonId],
         ShinyCaptured: App.game.statistics.shinyPokemonCaptured[pokemonId],
         ShinyDefeated: App.game.statistics.shinyPokemonDefeated[pokemonId],
         ShinyEncountered: App.game.statistics.shinyPokemonEncountered[pokemonId],
         ShinyHatched: App.game.statistics.shinyPokemonHatched[pokemonId],
-        ShinyMaleCaptured: App.game.statistics.shinyMalePokemonCaptured[pokemonId],
-        ShinyMaleDefeated: App.game.statistics.shinyMalePokemonDefeated[pokemonId],
-        ShinyMaleEncountered: App.game.statistics.shinyMalePokemonEncountered[pokemonId],
-        ShinyMaleHatched: App.game.statistics.shinyMalePokemonHatched[pokemonId],
-        ShinyFemaleCaptured: App.game.statistics.shinyFemalePokemonCaptured[pokemonId],
-        ShinyFemaleDefeated: App.game.statistics.shinyFemalePokemonDefeated[pokemonId],
-        ShinyFemaleEncountered: App.game.statistics.shinyFemalePokemonEncountered[pokemonId],
-        ShinyFemaleHatched: App.game.statistics.shinyFemalePokemonHatched[pokemonId],
+        ShadowCaptured: App.game.statistics.shadowPokemonCaptured[pokemonId],
+        ShadowDefeated: App.game.statistics.shadowPokemonDefeated[pokemonId],
     };
     const totalStatistics = {
         Captured: App.game.statistics.totalPokemonCaptured,
@@ -165,6 +218,14 @@ export function incrementPokemonStatistics(pokemonId: number, statistic: string,
         ShinyGenderlessDefeated: App.game.statistics.totalShinyGenderlessPokemonDefeated,
         ShinyGenderlessEncountered: App.game.statistics.totalShinyGenderlessPokemonEncountered,
         ShinyGenderlessHatched: App.game.statistics.totalShinyGenderlessPokemonHatched,
+        ShadowCaptured: App.game.statistics.totalShadowPokemonCaptured,
+        ShadowDefeated: App.game.statistics.totalShadowPokemonDefeated,
+        ShadowMaleCaptured: App.game.statistics.totalShadowMalePokemonCaptured,
+        ShadowMaleDefeated: App.game.statistics.totalShadowMalePokemonDefeated,
+        ShadowFemaleCaptured: App.game.statistics.totalShadowFemalePokemonCaptured,
+        ShadowFemaleDefeated: App.game.statistics.totalShadowFemalePokemonDefeated,
+        ShadowGenderlessCaptured: App.game.statistics.totalShadowGenderlessPokemonCaptured,
+        ShadowGenderlessDefeated: App.game.statistics.totalShadowGenderlessPokemonDefeated,
     };
     let genderString = '';
     // Gender Statistics
@@ -177,19 +238,17 @@ export function incrementPokemonStatistics(pokemonId: number, statistic: string,
     }
     GameHelper.incrementObservable(pokemonStatistics[statistic]);
     GameHelper.incrementObservable(totalStatistics[statistic]);
-    // Gender
-    if (gender !== BattlePokemonGender.NoGender) {
-        GameHelper.incrementObservable(pokemonStatistics[genderString + statistic]);
-    }
     GameHelper.incrementObservable(totalStatistics[genderString + statistic]);
     if (shiny) {
         const shinyString = 'Shiny';
         GameHelper.incrementObservable(pokemonStatistics[shinyString + statistic]);
         GameHelper.incrementObservable(totalStatistics[shinyString + statistic]);
-        // Gender
-        if (gender !== BattlePokemonGender.NoGender) {
-            GameHelper.incrementObservable(pokemonStatistics[shinyString + genderString + statistic]);
-        }
         GameHelper.incrementObservable(totalStatistics[shinyString + genderString + statistic]);
+    }
+    if (shadow === ShadowStatus.Shadow) {
+        const shadowString = 'Shadow';
+        GameHelper.incrementObservable(pokemonStatistics[shadowString + statistic]);
+        GameHelper.incrementObservable(totalStatistics[shadowString + statistic]);
+        GameHelper.incrementObservable(totalStatistics[shadowString + genderString + statistic]);
     }
 }

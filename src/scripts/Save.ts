@@ -1,8 +1,10 @@
+/// <reference path="../declarations/TemporaryScriptTypes.d.ts" />
 ///<reference path="../declarations/Sortable.d.ts"/>
 
 class Save {
 
-    static counter = 0;
+    // Process new day events as soon as possible after loading a file.
+    static counter = GameConstants.SAVE_TICK - GameConstants.TICK_TIME;
     static key = '';
 
     public static store(player: Player) {
@@ -11,15 +13,16 @@ class Save {
         localStorage.setItem(`settings${Save.key}`, JSON.stringify(Settings.toJSON()));
 
         this.counter = 0;
-        console.log('%cGame saved', 'color:#3498db;font-weight:900;');
+        //console.log('%cGame saved', 'color:#3498db;font-weight:900;');
     }
 
     public static getSaveObject() {
-        const saveObject = {};
+        const saveObject: Record<any, any> = {};
 
         Object.keys(App.game).filter(key => App.game[key].saveKey).forEach(key => {
             saveObject[App.game[key].saveKey] = App.game[key].toJSON();
         });
+        saveObject.achievements = AchievementHandler.toJSON();
 
         return saveObject;
     }
@@ -44,12 +47,7 @@ class Save {
     public static download() {
         const backupSaveData = {player, save: this.getSaveObject(), settings: Settings.toJSON()};
         try {
-            const element = document.createElement('a');
-            element.setAttribute('href', `data:text/plain;charset=utf-8,${encodeURIComponent(btoa(JSON.stringify(backupSaveData)))}`);
-            const datestr = GameConstants.formatDate(new Date());
-            const filename = `[v${App.game.update.version}] PokeClickerSave_${datestr}.txt`;
-            element.setAttribute('download', filename);
-
+            const element = SaveSelector.createDownloadElement(backupSaveData, App.game.update.version);
             element.style.display = 'none';
             document.body.appendChild(element);
 
@@ -74,7 +72,7 @@ class Save {
 
     public static copySaveToClipboard() {
         const backupSaveData = {player, save: this.getSaveObject(), settings: Settings.toJSON()};
-        navigator.clipboard.writeText(btoa(JSON.stringify(backupSaveData)));
+        navigator.clipboard.writeText(SaveSelector.btoa(JSON.stringify(backupSaveData)));
         Notifier.notify({
             title: 'Save copied',
             message: 'Please paste the clipboard contents into a new \'.txt\' file.',
@@ -185,7 +183,7 @@ class Save {
 
         setTimeout(() => {
             try {
-                const decoded = atob(fr.result as string);
+                const decoded = SaveSelector.atob(fr.result as string);
                 console.debug('decoded:', decoded);
                 const json = JSON.parse(decoded);
                 console.debug('json:', json);
@@ -214,44 +212,6 @@ class Save {
             }
         }, 1000);
     }
-
-    public static convert() {
-        const base64 = $('#convertTextArea').val().toString();
-        try {
-            const json = atob(base64);
-            const p = JSON.parse(json);
-            Save.convertShinies(p.caughtPokemonList);
-            $('#saveModal').modal('hide');
-        } catch (e) {
-            Notifier.notify({
-                message: 'Invalid save data.',
-                type: NotificationConstants.NotificationOption.danger,
-            });
-        }
-    }
-
-    public static convertShinies(list: Array<any>) {
-        const converted = [];
-        list = list.filter(p => p.shiny);
-        for (const pokemon of list) {
-            const id = +pokemon.id;
-            const partyPokemon = App.game.party.getPokemon(id);
-            if (partyPokemon) {
-                converted.push(pokemon.name);
-                partyPokemon.shiny = true;
-            }
-        }
-        if (converted.length > 0) {
-            Notifier.notify({
-                message: `You have gained the following shiny Pokémon:</br>${converted.join(',</br>')}`,
-                type: NotificationConstants.NotificationOption.success,
-                timeout: 1e4,
-            });
-        } else {
-            Notifier.notify({
-                message: 'No new shiny Pokémon to import.',
-                type: NotificationConstants.NotificationOption.info,
-            });
-        }
-    }
 }
+
+Save satisfies TmpSaveType;

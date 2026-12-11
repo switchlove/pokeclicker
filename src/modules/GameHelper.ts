@@ -1,4 +1,4 @@
-import {
+import type {
     Observable as KnockoutObservable,
     Computed as KnockoutComputed,
 } from 'knockout';
@@ -8,10 +8,15 @@ import {
 export default class GameHelper {
     public static counter = 0;
     public static currentTime: KnockoutObservable<Date> = ko.observable(new Date());
-    public static tomorrow: Date = GameHelper.getTomorrow();
+    public static today: KnockoutObservable<Date> = ko.observable(GameHelper.getToday());
+    public static tomorrow: KnockoutComputed<Date> = ko.pureComputed<Date>(() => {
+        const tomorrow = new Date(GameHelper.today());
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        return tomorrow;
+    });
 
     public static msUntilTomorrow: KnockoutComputed<number>
-    = ko.pureComputed<number>(() => Number(GameHelper.tomorrow) - Number(GameHelper.currentTime()));
+    = ko.pureComputed<number>(() => Number(GameHelper.tomorrow()) - Number(GameHelper.currentTime()));
 
     public static formattedTimeUntilTomorrow: KnockoutComputed<string>
     = ko.pureComputed<string>(() => {
@@ -67,15 +72,14 @@ export default class GameHelper {
 
     public static tick(): void {
         this.counter = 0;
-        this.updateTime();
+        GameHelper.currentTime(new Date());
     }
 
-    public static updateTime(): void {
+    public static updateDay(): void {
         const now = new Date();
-        if (now.getDate() === GameHelper.tomorrow.getDate()) {
-            GameHelper.tomorrow = GameHelper.getTomorrow();
+        if (now.getDate() !== GameHelper.today().getDate()) {
+            GameHelper.today(GameHelper.getToday());
         }
-        GameHelper.currentTime(new Date());
     }
 
     public static formatAmount(n: number): string {
@@ -150,19 +154,104 @@ export default class GameHelper {
         return res;
     }
 
-    private static getTomorrow() {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        tomorrow.setHours(0);
-        tomorrow.setMinutes(0);
-        tomorrow.setSeconds(0);
-        tomorrow.setMilliseconds(0);
-        return tomorrow;
+    public static saveFileName(nameFormat : string, changes : Record<string, string>, isBackup = false) {
+        return `${Object.entries(changes).reduce((filename, [format, value]) => filename.replace(format, value), nameFormat)}${isBackup ? ' Backup' : ''}.txt`;
     }
 
-    private static twoDigitNumber(n: number): string {
+    public static escapeStringRegex(s: string): string {
+        return s.replace(/[/\-\\^$*+?.()|[\]{}]/g, '\\$&');
+    }
+
+    public static safelyBuildRegex(pattern: string, allowRaw = true, flags = 'i'): RegExp {
+        if (allowRaw && /^\/.+\/$/.test(pattern)) {
+            // pattern is a string representation of regex e.g. /pattern/, remove the slashes
+            const rawPattern = pattern.slice(1, -1);
+            try {
+                return new RegExp(rawPattern, flags);
+            } catch {
+                return new RegExp(GameHelper.escapeStringRegex(rawPattern), flags);
+            }
+        } else {
+            return new RegExp(GameHelper.escapeStringRegex(pattern), flags);
+        }
+    }
+
+    public static twoDigitNumber(n: number): string {
         // For use in clocks / showing time
         // Turns 4 into 04, does nothing to 23, turns 173 into 73
         return (`0${n}`).slice(-2);
+    }
+
+    private static getToday() {
+        const today = new Date();
+        today.setHours(0);
+        today.setMinutes(0);
+        today.setSeconds(0);
+        today.setMilliseconds(0);
+        return today;
+    }
+
+    // Check if HTML container with the given ID is overflowing horizontally
+    public static isOverflownX(htmlID) {
+        const element = document.querySelector(htmlID);
+        return element.scrollWidth > element.clientWidth;
+    }
+
+    // Get scroll bar size (in pixels)
+    public static getScrollBarSize() {
+        var $outer = $('<div>').css({ visibility: 'hidden', width: 100, overflow: 'scroll' }).appendTo('body'),
+            widthWithScroll = $('<div>').css({ width: '100%' }).appendTo($outer).outerWidth();
+        $outer.remove();
+        return 100 - widthWithScroll;
+    }
+
+    /**
+     * Insecure hash, but should keep some of the nosy people out.
+     * @param text
+     */
+    public static hash(text: string): number {
+        let hash = 0;
+        let i = 0;
+        let chr = 0;
+
+        for (i = 0; i < text.length; i++) {
+            chr = text.charCodeAt(i);
+            // eslint-disable-next-line no-bitwise
+            hash = ((hash << 5) - hash) + chr;
+            // eslint-disable-next-line no-bitwise
+            hash |= 0; // Convert to 32bit integer
+        }
+        return hash;
+    }
+
+    /**
+     *  Same algorithm as GameHelper.hash() but only produces positive numbers and pads to a constant number of chars
+     *  This makes hash collisions twice as likely, but avoids unwanted '-' when output is used as a string.
+     */
+    public static nonnegativeHashString(text: string): string {
+        return `${Math.abs(GameHelper.hash(text))}`.padStart(10, '0');
+    }
+
+    public static isColorLight(color: string): boolean {
+        const r = parseInt(color.substring(1, 3), 16), g = parseInt(color.substring(3, 5), 16), b = parseInt(color.substring(5), 16);
+        const grey = r * 0.299 + g * 0.587 + b * 0.114; // Range between 0 and 255, based on NTSC formula.
+        return grey > 127;
+    }
+
+    public static isDevelopmentBuild(): boolean {
+        // This was done like this so es/tslint doesn't throw errors
+        try {
+            return !!JSON.parse('$DEVELOPMENT');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    public static focusedOnEditableElement(): boolean {
+        const activeEl = document.activeElement as HTMLElement;
+        const localName: string = activeEl.localName.toLowerCase();
+        const editables = ['textarea', 'input', 'select'];
+
+        return (editables.includes(localName) || activeEl.isContentEditable);
     }
 }

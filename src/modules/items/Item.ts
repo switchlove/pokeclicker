@@ -2,11 +2,11 @@
 
 import { Observable } from 'knockout';
 import {
-    Currency, ITEM_PRICE_MULTIPLIER, Pokeball, humanifyString, camelCaseToString,
+    Currency, ITEM_PRICE_MULTIPLIER, humanifyString, camelCaseToString, pluralizeString,
 } from '../GameConstants';
-import GameHelper from '../GameHelper';
 import NotificationConstants from '../notifications/NotificationConstants';
 import Notifier from '../notifications/Notifier';
+import Requirement from '../requirements/Requirement';
 import Amount from '../wallet/Amount';
 import { MultiplierDecreaser, ShopOptions } from './types';
 
@@ -24,10 +24,11 @@ export default class Item {
     _description?: string;
     _displayName: string;
     imageDirectory?: string;
+    visible?: Requirement;
 
     constructor(
         public name: string,
-        public basePrice: number,
+        public basePrice: number = Infinity,
         public currency: Currency = Currency.money,
         {
             saveName = '',
@@ -35,28 +36,37 @@ export default class Item {
             multiplier = ITEM_PRICE_MULTIPLIER,
             multiplierDecrease = true,
             multiplierDecreaser = MultiplierDecreaser.Battle,
+            visible = undefined,
         } : ShopOptions = {},
         displayName?: string,
         description?: string,
         imageDirectory?: string,
     ) {
+        // Base price needs to be positive, items that can't be purchased via currency should be priced at Infinity
+        if (this.basePrice <= 0) {
+            this.basePrice = Infinity;
+            console.warn(`Item '${name}' created with invalid nonpositive base price, defaulting to Infinity`);
+        }
         this.price = ko.observable(this.basePrice);
         // If no custom save name specified, default to item name
         this.saveName = saveName || name || `${name}|${Currency[currency]}`;
         this.maxAmount = maxAmount || Number.MAX_SAFE_INTEGER;
-        // Multiplier needs to be above 1
+        // Multiplier needs to be 1 at minimum
         this.multiplier = Math.max(1, multiplier || ITEM_PRICE_MULTIPLIER);
-        this.multiplierDecrease = multiplierDecrease;
+        this.multiplierDecrease = this.multiplier > 1 ? multiplierDecrease : false;
         this.multiplierDecreaser = multiplierDecreaser || MultiplierDecreaser.Battle;
+        this.visible = visible;
 
-        this._displayName = displayName ?? name;
+        this._displayName = displayName;
         this._description = description;
         this.imageDirectory = imageDirectory;
     }
 
     totalPrice(amount: number): number {
-        if (this.name === Pokeball[Pokeball.Pokeball]) {
-            return Math.max(0, this.basePrice * amount);
+        const targetAmount = Math.min(amount, this.maxAmount);
+
+        if (this.multiplier === 1) {
+            return Math.max(0, this.basePrice * targetAmount);
         }
 
         // multiplier should be capped at 100, so work out how many to buy at increasing price and how many at max
@@ -66,10 +76,10 @@ export default class Item {
         const k = (mStart < 100)
             ? Math.ceil((2 - Math.log10(mStart)) / Math.log10(this.multiplier))
             : 0;
-        const incAmount = Math.min(k, amount);
+        const incAmount = Math.min(k, targetAmount);
 
         const incCost = (this.price() * (1 - (this.multiplier ** incAmount))) / (1 - this.multiplier);
-        const maxCost = (this.basePrice * 100 * (amount - incAmount));
+        const maxCost = (this.basePrice * 100 * (targetAmount - incAmount));
         const total = incCost + maxCost;
 
         return Math.max(0, Math.round(total));
@@ -81,29 +91,29 @@ export default class Item {
         }
 
         let n = amt;
+        const displayName = pluralizeString(this.displayName, n);
+
         if (n > this.maxAmount) {
             Notifier.notify({
-                message: `You can only buy ${this.maxAmount.toLocaleString('en-US')} &times; ${humanifyString(this.displayName)}!`,
+                message: `You can only buy ${this.maxAmount.toLocaleString('en-US')} &times; ${displayName}!`,
                 type: NotificationConstants.NotificationOption.danger,
             });
             n = this.maxAmount;
         }
 
-        if (!this.isAvailable()) {
+        if (!this.isAvailable() || this.isSoldOut()) {
             Notifier.notify({
-                message: `${humanifyString(this.displayName)} is sold out!`,
+                message: `${displayName} is sold out!`,
                 type: NotificationConstants.NotificationOption.danger,
             });
             return;
         }
 
-        const multiple = n > 1 ? 's' : '';
-
         if (App.game.wallet.loseAmount(new Amount(this.totalPrice(n), this.currency))) {
             this.gain(n);
             this.increasePriceMultiplier(n);
             Notifier.notify({
-                message: `You bought ${n.toLocaleString('en-US')} × <img src="${this.image}" height="24px"/> ${humanifyString(this.displayName)}${multiple}.`,
+                message: `You bought ${n.toLocaleString('en-US')} × <img src="${this.image}" height="24px"/> ${displayName}.`,
                 type: NotificationConstants.NotificationOption.success,
                 setting: NotificationConstants.NotificationSetting.Items.item_bought,
             });
@@ -118,7 +128,7 @@ export default class Item {
                     break;
             }
             Notifier.notify({
-                message: `You don't have enough ${curr} to buy ${n.toLocaleString('en-US')} ${humanifyString(this.displayName) + multiple}!`,
+                message: `You don't have enough ${curr} to buy ${n.toLocaleString('en-US')} ${displayName}!`,
                 type: NotificationConstants.NotificationOption.danger,
             });
         }
@@ -126,11 +136,6 @@ export default class Item {
 
     gain(n: number) {
         player.gainItem(this.name, n);
-
-        if (this.name === 'Protein') {
-            GameHelper.incrementObservable(App.game.statistics.totalProteinsPurchased, n);
-            GameHelper.incrementObservable(App.game.statistics.totalProteinsObtained, n);
-        }
     }
 
     // eslint-disable-next-line class-methods-use-this, @typescript-eslint/no-unused-vars
@@ -149,9 +154,14 @@ export default class Item {
         return true;
     }
 
-    // eslint-disable-next-line class-methods-use-this
+    // By default the item should be visible
+    isVisible(): boolean {
+        return this.visible?.isCompleted() ?? true;
+    }
+
+    // By default it is available if the item is currently visible
     isAvailable(): boolean {
-        return true;
+        return this.isVisible();
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -168,7 +178,7 @@ export default class Item {
         this.price(Math.round(this.basePrice * player.itemMultipliers[this.saveName]));
     }
 
-    decreasePriceMultiplier(amount = 1, multiplierDecreaser: MultiplierDecreaser) {
+    decreasePriceMultiplier(amount = 1, multiplierDecreaser?: MultiplierDecreaser) {
         if (!this.multiplierDecrease) {
             return;
         }
@@ -177,6 +187,14 @@ export default class Item {
         }
         player.itemMultipliers[this.saveName] = Math.max(1, (player.itemMultipliers[this.saveName] || 1) / (this.multiplier ** amount));
         this.price(Math.round(this.basePrice * player.itemMultipliers[this.saveName]));
+    }
+
+    showBagAmount() {
+        return this.maxAmount > 1;
+    }
+
+    getBagAmount() {
+        return player.amountOfItem(this.name);
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -189,11 +207,26 @@ export default class Item {
     }
 
     get displayName() {
-        return humanifyString(this._displayName);
+        return this._displayName ?? camelCaseToString(humanifyString(this.name));
     }
 
     get image() {
         const subDirectory = this.imageDirectory ? `${this.imageDirectory}/` : '';
         return `assets/images/items/${subDirectory}${this.name}.png`;
+    }
+
+    get shopTooltip() {
+        if (!this.description && !this.showBagAmount()) {
+            return '';
+        }
+
+        let tooltip = `<u>${this.displayName}:</u>`;
+        if (this.description) {
+            tooltip += `<br/>${this.description}`;
+        }
+        if (this.showBagAmount()) {
+            tooltip += `<br/><br/>In Bag: ${this.getBagAmount().toLocaleString('en-US')}`;
+        }
+        return tooltip;
     }
 }

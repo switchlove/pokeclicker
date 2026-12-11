@@ -56,7 +56,7 @@ class BagHandler {
             case ItemType.item:
                 return player.itemList[this.getItem(item.id).name];
             case ItemType.underground:
-                return player.mineInventory()[player.mineInventoryIndex(this.getUndergroundItem(item.id).id)].amount;
+                return player.itemList[this.getUndergroundItem(item.id).itemName]();
             case ItemType.berry:
                 return App.game.farming.berryList[this.getBerry(item.id)];
             case ItemType.gem:
@@ -79,7 +79,7 @@ class BagHandler {
                 this.getItem(item.id).gain(amount);
                 return;
             case ItemType.underground:
-                Underground.gainMineItem(this.getUndergroundItem(item.id).id, amount);
+                UndergroundController.gainMineItem(this.getUndergroundItem(item.id).id, amount);
                 return;
             case ItemType.berry:
                 App.game.farming.gainBerry(this.getBerry(item.id), amount, false);
@@ -87,6 +87,22 @@ class BagHandler {
             case ItemType.gem:
                 App.game.gems.gainGems(amount, this.getGem(item.id));
                 return;
+        }
+    }
+
+    public static isAvailable(item: BagItem): boolean {
+        if (!item) {
+            return false;
+        }
+        switch (item.type) {
+            case ItemType.item:
+                return this.getItem(item.id).isAvailable() && !this.getItem(item.id).isSoldOut();
+            case ItemType.underground:
+                return  !this.getUndergroundItem(item.id).requirement || this.getUndergroundItem(item.id).requirement.isCompleted();
+            case ItemType.berry:
+            case ItemType.gem:
+            default:
+                return true;
         }
     }
 
@@ -121,3 +137,6 @@ class BagHandler {
     //#endregion
 
 }
+
+
+BagHandler satisfies TmpBagHandlerType;

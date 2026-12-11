@@ -1,3 +1,4 @@
+/// <reference path="../../declarations/TemporaryScriptTypes.d.ts" />
 /// <reference path="../../declarations/GameHelper.d.ts" />
 /// <reference path="../../declarations/enums/Badges.d.ts" />
 
@@ -16,13 +17,13 @@ class GymRunner {
         autoRestart = false,
         initialRun = true
     ) {
-        this.initialRun = initialRun;
-        this.autoRestart(autoRestart);
-        this.running(false);
-        this.gymObservable(gym);
+        GymRunner.initialRun = initialRun;
+        GymRunner.autoRestart(autoRestart);
+        GymRunner.running(false);
+        GymRunner.gymObservable(gym);
         App.game.gameState = GameConstants.GameState.idle;
         DungeonRunner.timeBonus(FluteEffectRunner.getFluteMultiplier(GameConstants.FluteItemType.Time_Flute));
-        GymRunner.timeLeft(GameConstants.GYM_TIME * this.timeBonus());
+        GymRunner.timeLeft(GameConstants.GYM_TIME * GymRunner.timeBonus());
         GymRunner.timeLeftPercentage(100);
 
         GymBattle.gym = gym;
@@ -30,11 +31,11 @@ class GymRunner {
         GymBattle.index(0);
         GymBattle.generateNewEnemy();
         App.game.gameState = GameConstants.GameState.gym;
-        this.running(true);
-        this.resetGif();
+        GymRunner.running(true);
+        GymRunner.resetGif();
 
         setTimeout(() => {
-            this.hideGif();
+            GymRunner.hideGif();
         }, GameConstants.GYM_COUNTDOWN);
     }
 
@@ -48,7 +49,7 @@ class GymRunner {
             return;
         }
 
-        if (!this.autoRestart() || this.initialRun) {
+        if (!GymRunner.autoRestart() || GymRunner.initialRun) {
             $('#gymGoContainer').show();
             setTimeout(() => {
                 $('#gymGo').attr('src', 'assets/gifs/go.gif');
@@ -57,37 +58,37 @@ class GymRunner {
     }
 
     public static tick() {
-        if (!this.running()) {
+        if (!GymRunner.running()) {
             return;
         }
-        if (this.timeLeft() < 0) {
+        if (GymRunner.timeLeft() < 0) {
             GymRunner.gymLost();
         }
 
-        this.timeLeft(this.timeLeft() - GameConstants.GYM_TICK);
-        this.timeLeftPercentage(Math.floor(this.timeLeft() / (GameConstants.GYM_TIME * FluteEffectRunner.getFluteMultiplier(GameConstants.FluteItemType.Time_Flute)) * 100));
+        GymRunner.timeLeft(GymRunner.timeLeft() - GameConstants.GYM_TICK);
+        GymRunner.timeLeftPercentage(Math.floor(GymRunner.timeLeft() / (GameConstants.GYM_TIME * FluteEffectRunner.getFluteMultiplier(GameConstants.FluteItemType.Time_Flute)) * 100));
 
         const currentFluteBonus = FluteEffectRunner.getFluteMultiplier(GameConstants.FluteItemType.Time_Flute);
-        if (currentFluteBonus != this.timeBonus()) {
-            if (currentFluteBonus > this.timeBonus()) {
-                if (this.timeBonus() === 1) {
-                    this.timeBonus(currentFluteBonus);
-                    this.timeLeft(this.timeLeft() * this.timeBonus());
+        if (currentFluteBonus != GymRunner.timeBonus()) {
+            if (currentFluteBonus > GymRunner.timeBonus()) {
+                if (GymRunner.timeBonus() === 1) {
+                    GymRunner.timeBonus(currentFluteBonus);
+                    GymRunner.timeLeft(GymRunner.timeLeft() * GymRunner.timeBonus());
                 } else {
-                    this.timeLeft(this.timeLeft() / this.timeBonus());
-                    this.timeBonus(currentFluteBonus);
-                    this.timeLeft(this.timeLeft() * this.timeBonus());
+                    GymRunner.timeLeft(GymRunner.timeLeft() / GymRunner.timeBonus());
+                    GymRunner.timeBonus(currentFluteBonus);
+                    GymRunner.timeLeft(GymRunner.timeLeft() * GymRunner.timeBonus());
                 }
             } else {
-                this.timeLeft(this.timeLeft() / this.timeBonus());
-                this.timeBonus(currentFluteBonus);
+                GymRunner.timeLeft(GymRunner.timeLeft() / GymRunner.timeBonus());
+                GymRunner.timeBonus(currentFluteBonus);
             }
         }
     }
 
     public static gymLost() {
-        if (this.running()) {
-            this.running(false);
+        if (GymRunner.running()) {
+            GymRunner.running(false);
             Notifier.notify({
                 message: `It appears you are not strong enough to defeat ${GymBattle.gym.leaderName.replace(/\d/g, '')}.`,
                 type: NotificationConstants.NotificationOption.danger,
@@ -97,8 +98,8 @@ class GymRunner {
     }
 
     public static gymWon(gym: Gym) {
-        if (this.running()) {
-            this.running(false);
+        if (GymRunner.running()) {
+            GymRunner.running(false);
             Notifier.notify({
                 message: `Congratulations, you defeated ${GymBattle.gym.leaderName.replace(/\d/g, '')}!`,
                 type: NotificationConstants.NotificationOption.success,
@@ -111,20 +112,24 @@ class GymRunner {
             GameHelper.incrementObservable(App.game.statistics.gymsDefeated[GameConstants.getGymIndex(gym.town)]);
 
             // Auto restart gym battle
-            if (this.autoRestart()) {
-                const cost = (this.gymObservable().moneyReward || 10) * 2;
+            if (GymRunner.autoRestart()) {
+                const clears = App.game.statistics.gymsDefeated[GameConstants.getGymIndex(gym.town)]();
+                const cost = clears >= 100 ? 0 : (GymRunner.gymObservable().moneyReward || 10) * 2;
                 const amt = new Amount(cost, GameConstants.Currency.money);
+                const reward = GymRunner.gymObservable().autoRestartReward();
                 // If the player can afford it, restart the gym
-                if (App.game.wallet.loseAmount(amt)) {
-                    this.startGym(this.gymObservable(), this.autoRestart(), false);
+                if (cost === 0 || App.game.wallet.loseAmount(amt)) {
+                    if (reward > 0) {
+                        App.game.wallet.gainMoney(reward);
+                    }
+                    GymRunner.startGym(GymRunner.gymObservable(), GymRunner.autoRestart(), false);
                     return;
                 }
             }
 
             // Award money for defeating gym
             App.game.wallet.gainMoney(gym.moneyReward);
-            // Send the player back to the town they were in
-            player.town(gym.parent);
+            // Send the player back to a town state
             App.game.gameState = GameConstants.GameState.town;
         }
     }
@@ -132,6 +137,16 @@ class GymRunner {
     public static timeLeftSeconds = ko.pureComputed(() => {
         return (Math.ceil(GymRunner.timeLeft() / 100) / 10).toFixed(1);
     })
+
+    public static getEnvironmentArea() {
+        const gym = GymRunner.gymObservable();
+        return gym.optionalArgs.environment;
+    }
+
+    public static getBattleBackgroundImage() {
+        const gym = GymRunner.gymObservable();
+        return gym.optionalArgs.battleBackground;
+    }
 
 }
 
@@ -145,3 +160,5 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+GymRunner satisfies TmpGymRunnerType;

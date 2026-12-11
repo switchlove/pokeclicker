@@ -5,6 +5,8 @@ enum UndergroundItemValueType {
     Fossil,
     FossilPiece,
     EvolutionItem,
+    MegaStone,
+    Special,
 }
 
 export default UndergroundItemValueType;

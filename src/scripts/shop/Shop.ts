@@ -8,7 +8,10 @@ class Shop extends TownContent {
         return this.name ?? 'Poké Mart';
     }
     public isVisible(): boolean {
-        return true;
+        if (!super.isVisible()) {
+            return false;
+        }
+        return !(this.hideBeforeUnlocked && !this.isUnlocked());
     }
     public onclick(): void {
         ShopHandler.showShop(this);
@@ -18,9 +21,20 @@ class Shop extends TownContent {
     constructor(
         public items: Item[],
         public name = undefined,
-        requirements: (Requirement | OneFromManyRequirement)[] = []
+        requirements: (Requirement | OneFromManyRequirement)[] = [],
+        private hideBeforeUnlocked = false
     ) {
         super(requirements);
+    }
+
+    public areaStatus() {
+        const itemStatusArray = super.areaStatus();
+        if (itemStatusArray.includes(areaStatus.locked)) {
+            return [areaStatus.locked];
+        }
+        const pokemon = this.items.filter(i => i instanceof PokemonItem).map(i => i.type);
+        itemStatusArray.push(...MapHelper.getPokemonAreaStatus(pokemon));
+        return itemStatusArray;
     }
 
     get displayName() {

@@ -1,20 +1,18 @@
-import { BREEDING_ATTACK_BONUS } from '../GameConstants';
-import { pokemonMap } from '../pokemons/PokemonList';
-import Settings from './Settings';
-
 export enum SortOptions {
     id = 0,
     name = 1,
     attack = 2,
     level = 3,
     shiny = 4,
-    baseAttack = 5,
-    breedingEfficiency = 6,
-    eggCycles = 7,
-    timesHatched = 8,
-    category = 9,
-    proteinsUsed = 10,
-    evs = 11,
+    attackMaxLevel = 5,
+    baseAttack = 6,
+    attackBonus = 7,
+    breedingEfficiency = 8,
+    eggCycles = 9,
+    timesHatched = 10,
+    category = 11,
+    vitaminsUsed = 12,
+    evs = 13,
 }
 
 export type SortOptionConfig = {
@@ -31,7 +29,7 @@ export type SortOptionConfig = {
 
 export const SortOptionConfigs: Record<SortOptions, SortOptionConfig> = {
     [SortOptions.id]: {
-        text: 'Pokémon #',
+        text: 'Pokémon ID #',
         getValue: (p) => p.id,
     },
 
@@ -55,23 +53,29 @@ export const SortOptionConfigs: Record<SortOptions, SortOptionConfig> = {
         getValue: (p) => p.shiny,
     },
 
+    [SortOptions.attackMaxLevel]: {
+        text: 'Attack at Level 100',
+        getValue: (p) => p.calculateAttack(true),
+    },
+
     [SortOptions.baseAttack]: {
         text: 'Base Attack',
         getValue: (p) => p.baseAttack,
     },
 
+    [SortOptions.attackBonus]: {
+        text: 'Attack Bonus',
+        getValue: (p) => p.getBreedingAttackBonus(),
+    },
+
     [SortOptions.breedingEfficiency]: {
         text: 'Breeding Efficiency',
-        getValue: (p) => (
-            (
-                (p.baseAttack * (BREEDING_ATTACK_BONUS / 100) + p.proteinsUsed())
-            * (Settings.getSetting('breedingIncludeEVBonus').observableValue() ? p.calculateEVAttackBonus() : 1))
-            / pokemonMap[p.name].eggCycles),
+        getValue: (p) => p.breedingEfficiency(),
     },
 
     [SortOptions.eggCycles]: {
         text: 'Egg Steps',
-        getValue: (p) => pokemonMap[p.name].eggCycles,
+        getValue: (p) => p.getEggSteps(),
     },
 
     [SortOptions.timesHatched]: {
@@ -81,13 +85,13 @@ export const SortOptionConfigs: Record<SortOptions, SortOptionConfig> = {
 
     [SortOptions.category]: {
         text: 'Category',
-        getValue: (p) => p.category,
+        getValue: (p) => p.getCategorySortValues(),
         invert: true,
     },
 
-    [SortOptions.proteinsUsed]: {
-        text: 'Proteins Used',
-        getValue: (p) => p.proteinsUsed() || 0,
+    [SortOptions.vitaminsUsed]: {
+        text: 'Vitamins Used',
+        getValue: (p) => p.totalVitaminsUsed() || 0,
     },
 
     [SortOptions.evs]: {

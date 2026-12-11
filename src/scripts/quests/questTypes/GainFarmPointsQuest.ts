@@ -22,7 +22,7 @@ class GainFarmPointsQuest extends Quest implements QuestInterface {
         return super.randomizeReward(reward);
     }
 
-    get description(): string {
+    get defaultDescription(): string {
         return `Gain ${this.amount.toLocaleString('en-US')} Farm Points.`;
     }
 

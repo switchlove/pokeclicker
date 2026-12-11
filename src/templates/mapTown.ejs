@@ -36,16 +36,18 @@ Parameters:
     data-bind="
         click:function(){MapHelper.moveToTown('<%= locals.name.replace(/'/g, '\\\'') %>')},
         attr: { class: MapHelper.calculateTownCssClass('<%= locals.name.replace(/'/g, '\\\'') %>') },
+        event: { mouseenter: () => GameController.showMapTooltip('<%= locals.name.replace(/'/g, '\\\'') %>'), mouseleave: GameController.hideMapTooltip },
         <% if (locals.home) { %>
-            css: { flash: MapHelper.ableToTravel() }
+            css: { flash: MapHelper.ableToTravel() && !Settings.getSetting('disableBlinking').observableValue() }
         <% } %>">
 </rect>
 <% if (!locals.isExtension) { %>
     <image width="48" height="48"
         x="<%= locals.x * 16 + ((locals.width || 4) * 16) / 2 - 24 %>"
         y="<%= locals.y * 16 + ((locals.height || 4) * 16) / 2 - 24 %>"
-        class="iconLocation"
-        data-bind="visible: MapHelper.isTownCurrentLocation('<%= locals.name.replace(/'/g, '\\\'') %>')
-        , attr: {href:`assets/images/profile/trainer-${App.game.profile.trainer() || 0}.png`}">
+        class="iconLocation hide"
+        data-bind="visible: MapHelper.isTownCurrentLocation('<%= locals.name.replace(/'/g, '\\\'') %>'),
+            attr: {href:`assets/images/profile/trainer-${App.game.profile.trainer() || 0}.png`},
+            playerSpriteMove">
     </image>
 <% } %>

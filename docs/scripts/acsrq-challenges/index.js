@@ -26,8 +26,8 @@ Profile.getTrainerCard = function (...args) {
 
     if (vanilla.every(([_,v]) => v)) {
         const badgeContainer = card.querySelector('.challenge-badges');
-        for (let i = 0; i < vanilla.length; i++) {
-            badgeContainer.removeChild(badgeContainer.children[0]);
+        while (badgeContainer.firstChild) {
+            badgeContainer.removeChild(badgeContainer.firstChild);
         }
         const img = document.createElement('img');
         img.onerror = () => img.remove();

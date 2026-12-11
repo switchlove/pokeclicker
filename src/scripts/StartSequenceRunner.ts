@@ -21,7 +21,7 @@ class StartSequenceRunner {
 
         App.game.gameState = GameConstants.GameState.fighting;
 
-        const battlePokemon = new BattlePokemon(dataPokemon.name, dataPokemon.id, dataPokemon.type1, dataPokemon.type2, 10, 1, 100, 0, new Amount(0, GameConstants.Currency.money), shiny, 0, gender);
+        const battlePokemon = new BattlePokemon(dataPokemon.name, dataPokemon.id, dataPokemon.type1, dataPokemon.type2, 10, 1, 100, 0, new Amount(0, GameConstants.Currency.money), shiny, 0, gender, GameConstants.ShadowStatus.None, EncounterType.route);
         Battle.enemyPokemon(battlePokemon);
 
         // Show the help information text
@@ -41,6 +41,8 @@ class StartSequenceRunner {
                     Information.hide();
                     player.regionStarters[GameConstants.Region.kanto](StartSequenceRunner.starterPicked);
                     App.game.profile.pokemon(dataPokemon.id);
+                    // Re-enable filters in case the player toggled off the hidden Capture Starter
+                    App.game.pokeballFilters.toggleAllFiltersEnabled(true);
                     StartSequenceRunner.showCaughtMessage();
                 }, 1000);
 
@@ -61,6 +63,7 @@ class StartSequenceRunner {
         $('#pokemonListContainer').css('display', 'block');
         $('#oakItemsContainer').css('display','block');
         $('#questDisplayContainer').css('display','block');
+        $('#currencyContainer').css('display', 'block');
     }
 }
 
@@ -81,6 +84,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         <input class="image-starter" type="image"
                            src="assets/images/pokemon/25.png"
                            onclick="StartSequenceRunner.pickStarter(GameConstants.Starter.Special)">
+                    </div>`);
+            }
+            if (StartSequenceRunner.noStarterCount == 20) {
+                $('#pickStarterTutorialModal .modal-body').append(`<div class="custom-control custom-switch">
+                        <input type="checkbox" class="custom-control-input" id="toggleCaptureStarter" onchange="App.game.pokeballFilters.toggleAllFiltersEnabled(this.checked)" checked>
+                        <label class="custom-control-label" for="toggleCaptureStarter">Capture Starter</label>
                     </div>`);
             }
         }

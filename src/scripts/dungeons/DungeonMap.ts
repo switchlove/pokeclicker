@@ -8,7 +8,8 @@ class DungeonMap {
 
     constructor(
         size: number,
-        public flash = false
+        private generateChestLoot: () => { loot: Loot, tier: LootTier },
+        private flash?: DungeonFlash
     ) {
         if (size <= GameConstants.MAX_DUNGEON_SIZE) {
             this.floorSizes = [size];
@@ -21,27 +22,11 @@ class DungeonMap {
         this.playerPosition = ko.observable(new Point(Math.floor(this.floorSizes[0] / 2), this.floorSizes[0] - 1));
         this.playerMoved = ko.observable(false);
 
-        // Move the boss or ladder if it spawns on the player.
-        this.floorSizes.forEach((size, index) => {
-            const endTileType = index == this.floorSizes.length - 1 ? GameConstants.DungeonTile.boss : GameConstants.DungeonTile.ladder;
-            const entranceTile = this.board()[index][size - 1][Math.floor(size / 2)];
-            if (entranceTile.type() == endTileType) {
-                entranceTile.type(GameConstants.DungeonTile.entrance);
-                const newX = Rand.intBetween(0, size - 1);
-                const newY = Rand.intBetween(0, size - 2); // Don't allow it to be on the bottom row
-                this.board()[index][newY][newX].type(endTileType);
-                this.board()[index][newY][newX].calculateCssClass();
-            }
-            entranceTile.type(GameConstants.DungeonTile.entrance);
-            entranceTile.isVisible = true;
-            entranceTile.isVisited = true;
-        });
         this.currentTile().hasPlayer = true;
-        if (this.flash) {
-            this.nearbyTiles(this.playerPosition()).forEach(t => t.isVisible = true);
-        }
-        this.totalFights = ko.observable(this.board().flat().flat().filter((t) => t.type() == GameConstants.DungeonTile.enemy).length);
-        this.totalChests = ko.observable(this.board().flat().flat().filter((t) => t.type() == GameConstants.DungeonTile.chest).length);
+        this.flash?.apply(this.board(), this.playerPosition());
+
+        this.totalFights = ko.observable(this.board().flat().flat().filter((t) => t.type() == GameConstants.DungeonTileType.enemy).length);
+        this.totalChests = ko.observable(this.board().flat().flat().filter((t) => t.type() == GameConstants.DungeonTileType.chest).length);
     }
 
     public moveToCoordinates(x: number, y: number, floor = undefined) {
@@ -70,13 +55,12 @@ class DungeonMap {
         if (this.hasAccessToTile(point)) {
             this.currentTile().hasPlayer = false;
             this.playerPosition(point);
-            if (this.flash) {
-                this.nearbyTiles(point).forEach(t => t.isVisible = true);
-            }
+            this.flash?.apply(this.board(), this.playerPosition());
+
             this.currentTile().hasPlayer = true;
             this.currentTile().isVisible = true;
             this.currentTile().isVisited = true;
-            if (this.currentTile().type() == GameConstants.DungeonTile.enemy) {
+            if (this.currentTile().type() == GameConstants.DungeonTileType.enemy) {
                 DungeonBattle.generateNewEnemy();
             }
             return true;
@@ -87,7 +71,7 @@ class DungeonMap {
     public showChestTiles(): void {
         for (let i = 0; i < this.board()[this.playerPosition().floor].length; i++) {
             for (let j = 0; j < this.board()[this.playerPosition().floor][i].length; j++) {
-                if (this.board()[this.playerPosition().floor][i][j].type() == GameConstants.DungeonTile.chest) {
+                if (this.board()[this.playerPosition().floor][i][j].type() == GameConstants.DungeonTileType.chest) {
                     this.board()[this.playerPosition().floor][i][j].isVisible = true;
                 }
             }
@@ -106,14 +90,44 @@ class DungeonMap {
         return this.board()[this.playerPosition().floor][this.playerPosition().y][this.playerPosition().x];
     }
 
-    public nearbyTiles(point: Point): DungeonTile[] {
-        const tiles = [];
+    public nearbyTiles(point: Point, avoidTiles: GameConstants.DungeonTileType[] = []): DungeonTile[] {
+        const tiles: DungeonTile[] = [];
         tiles.push(this.board()[point.floor][point.y - 1]?.[point.x]);
         tiles.push(this.board()[point.floor][point.y + 1]?.[point.x]);
         tiles.push(this.board()[point.floor][point.y]?.[point.x - 1]);
         tiles.push(this.board()[point.floor][point.y]?.[point.x + 1]);
-        return tiles.filter(t => t);
+        return tiles.filter(t => t && !avoidTiles.includes(t.type()));
     }
+
+    public findShortestPath(start: Point, goal: Point, avoidTiles: GameConstants.DungeonTileType[] = []) {
+        const pathing = [start];
+        const fromPos = {};
+        fromPos[`${start.x},${start.y}`] = null;
+        while (pathing.length > 0) {
+            const current = pathing.shift();
+            if (current.x === goal.x && current.y === goal.y) {
+                break;
+            }
+
+            const neighbors = this.nearbyTiles(current, avoidTiles);
+            const randNeighbors = Rand.shuffleArray(neighbors);
+            randNeighbors.forEach(neighbor => {
+                if (!fromPos[`${neighbor.position.x},${neighbor.position.y}`]) {
+                    pathing.push(neighbor.position);
+                    fromPos[`${neighbor.position.x},${neighbor.position.y}`] = current;
+                }
+            });
+        }
+
+        let current = goal;
+        const path = [];
+        while (current != undefined && (current.x !== start.x || current.y !== start.y)) {
+            path.unshift(current);
+            current = fromPos[`${current.x},${current.y}`];
+        }
+        return path;
+    }
+
 
     public hasAccessToTile(point: Point): boolean {
         // If player fighting/catching they cannot move right now
@@ -143,32 +157,33 @@ class DungeonMap {
 
             // Boss or ladder
             if (index == this.floorSizes.length - 1) {
-                mapList.push(new DungeonTile(GameConstants.DungeonTile.boss));
+                mapList.push(new DungeonTile(GameConstants.DungeonTileType.boss, null));
             } else {
-                mapList.push(new DungeonTile(GameConstants.DungeonTile.ladder));
+                mapList.push(new DungeonTile(GameConstants.DungeonTileType.ladder, null));
             }
 
-            // Chests (leave 1 space for enemy and 1 space for empty tile)
+            // Chests (leave 1 space for enemy and 1 space for entrance)
             for (let i = 0; i < size && mapList.length < size * size - 2; i++) {
-                mapList.push(new DungeonTile(GameConstants.DungeonTile.chest));
+                mapList.push(new DungeonTile(GameConstants.DungeonTileType.chest, this.generateChestLoot()));
             }
 
-            // Enemy Pokemon (leave 1 space for empty tile)
+            // Enemy Pokemon (leave 1 space for entrance)
             for (let i = 0; i < size * 2 + 3 && mapList.length < size * size - 1; i++) {
-                mapList.push(new DungeonTile(GameConstants.DungeonTile.enemy));
+                mapList.push(new DungeonTile(GameConstants.DungeonTileType.enemy, null));
             }
 
-            // Fill with empty tiles
-            for (let i: number = mapList.length; i < size * size; i++) {
-                mapList.push(new DungeonTile(GameConstants.DungeonTile.empty));
+            // Fill with empty tiles (leave 1 space for entrance)
+            for (let i: number = mapList.length; i < size * size - 1; i++) {
+                mapList.push(new DungeonTile(GameConstants.DungeonTileType.empty, null));
             }
 
             // Shuffle the tiles randomly
             this.shuffle(mapList);
-            // Make sure the player tile is empty
-            while (mapList[mapList.length - Math.floor(size / 2) - 1].type() != GameConstants.DungeonTile.empty) {
-                this.shuffle(mapList);
-            }
+            // Then place the entrance tile
+            const entranceTile = new DungeonTile(GameConstants.DungeonTileType.entrance, null);
+            entranceTile.isVisible = true;
+            entranceTile.isVisited = true;
+            mapList.splice(mapList.length + 1 - Math.ceil(size / 2), 0, entranceTile);
 
             // Create a 2d array
             const floor: DungeonTile[][] = [];
@@ -177,7 +192,15 @@ class DungeonMap {
             }
             map.push(floor);
         });
-        return map;
+        // Map positions to each tile
+        return map.map((floor, floorIndex) => {
+            return floor.map((row, rowIndex) => {
+                return row.map((tile, tileIndex) => {
+                    tile.position = new Point(tileIndex, rowIndex, floorIndex);
+                    return tile;
+                });
+            });
+        });
     }
 
     /**

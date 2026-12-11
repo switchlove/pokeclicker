@@ -1,3 +1,4 @@
+/// <reference path="../declarations/TemporaryScriptTypes.d.ts" />
 /// <reference path="../declarations/DataStore/BadgeCase.d.ts" />
 /// <reference path="../declarations/GameHelper.d.ts" />
 /// <reference path="../declarations/party/Category.d.ts"/>
@@ -7,48 +8,85 @@
 /**
  * Main game class.
  */
-class Game {
+class Game implements TmpGameType {
     frameRequest;
     public static achievementCounter = 0;
-
-    // Features
-
     private _gameState: KnockoutObservable<GameConstants.GameState>;
     private worker: Worker;
 
-    /**
-     * TODO(@Isha) pass all features through the constructor
-     */
-    constructor(
-        public update: Update,
-        public profile: Profile,
-        public breeding: Breeding,
-        public pokeballs: Pokeballs,
-        public wallet: Wallet,
-        public keyItems: KeyItems,
-        public badgeCase: BadgeCase,
-        public oakItems: OakItems,
-        public oakItemLoadouts: OakItemLoadouts,
-        public categories: PokemonCategories,
-        public party: Party,
-        public gems: Gems,
-        public underground: Underground,
-        public farming: Farming,
-        public logbook: LogBook,
-        public redeemableCodes: RedeemableCodes,
-        public statistics: Statistics,
-        public quests: Quests,
-        public specialEvents: SpecialEvents,
-        public discord: Discord,
-        public achievementTracker: AchievementTracker,
-        public challenges: Challenges,
-        public battleFrontier: BattleFrontier,
-        public multiplier: Multiplier,
-        public saveReminder: SaveReminder,
-        public battleCafe: BattleCafeSaveObject,
-        public dreamOrbController: DreamOrbController
-    ) {
-        this._gameState = ko.observable(GameConstants.GameState.paused);
+    // Features
+    public update: Update;
+    public profile: Profile;
+    public breeding: Breeding;
+    public pokeballs: Pokeballs;
+    public pokeballFilters: PokeballFilters;
+    public wallet: Wallet;
+    public keyItems: KeyItems;
+    public badgeCase: BadgeCase;
+    public oakItems: OakItems;
+    public oakItemLoadouts: OakItemLoadouts;
+    public categories: PokemonCategories;
+    public party: Party;
+    public gems: Gems;
+    public underground: Underground;
+    public farming: Farming;
+    public logbook: LogBook;
+    public redeemableCodes: RedeemableCodes;
+    public statistics: Statistics;
+    public quests: Quests;
+    public specialEvents: SpecialEvents;
+    public discord: Discord;
+    public achievementTracker: AchievementTracker;
+    public challenges: Challenges;
+    public battleFrontier: BattleFrontier;
+    public multiplier: Multiplier;
+    public saveReminder: SaveReminder;
+    public battleCafe: BattleCafeSaveObject;
+    public dreamOrbController: DreamOrbController;
+    public purifyChamber: PurifyChamber;
+    public weatherApp: WeatherApp;
+    public zMoves: ZMoves;
+
+    constructor() {
+        // Needs to be loaded first so save data can be updated (specifically "player" data)
+        this.update = new Update();
+        this.multiplier = new Multiplier();
+
+        // Load player
+        player = Save.load();
+
+        // Load other Features
+        this.profile = new Profile();
+        this.breeding = new Breeding(this.multiplier);
+        this.pokeballs = new Pokeballs();
+        this.pokeballFilters = new PokeballFilters();
+        this.wallet = new Wallet(this.multiplier);
+        this.keyItems = new KeyItems();
+        this.badgeCase = new BadgeCase();
+        this.oakItems = new OakItems([20, 50, 100], this.multiplier);
+        this.oakItemLoadouts = new OakItemLoadouts();
+        this.categories = new PokemonCategories();
+        this.party = new Party(this.multiplier);
+        this.gems = new Gems();
+        this.underground = new Underground();
+        this.farming = new Farming(this.multiplier);
+        this.logbook = new LogBook();
+        this.redeemableCodes = new RedeemableCodes();
+        this.statistics = new Statistics();
+        this.quests = new Quests();
+        this.specialEvents = new SpecialEvents();
+        this.discord = new Discord();
+        this.achievementTracker = new AchievementTracker();
+        this.challenges = new Challenges();
+        this.battleFrontier = new BattleFrontier();
+        this.saveReminder = new SaveReminder();
+        this.battleCafe = new BattleCafeSaveObject();
+        this.dreamOrbController = new DreamOrbController();
+        this.purifyChamber = new PurifyChamber();
+        this.weatherApp = new WeatherApp();
+        this.zMoves = new ZMoves();
+
+        this._gameState = ko.observable(GameConstants.GameState.loading);
     }
 
     load() {
@@ -65,14 +103,17 @@ class Game {
                 console.error('Unable to load sava data from JSON for:', key, '\nError:\n', error);
             }
         });
+
+        AchievementHandler.fromJSON(saveObject.achievements);
     }
 
     initialize() {
         AchievementHandler.initialize(this.multiplier, this.challenges);
         FarmController.initialize();
         EffectEngineRunner.initialize(this.multiplier, GameHelper.enumStrings(GameConstants.BattleItemType).map((name) => ItemList[name]));
-        FluteEffectRunner.initialize(this.multiplier);
-        ItemHandler.initilizeEvoStones();
+        ItemHandler.initializeItems();
+        BreedingController.initialize();
+        PokedexHelper.initialize();
         this.profile.initialize();
         this.breeding.initialize();
         this.pokeballs.initialize();
@@ -81,38 +122,54 @@ class Game {
         this.underground.initialize();
         this.farming.initialize();
         this.specialEvents.initialize();
+        this.pokeballFilters.initialize();
         this.load();
 
-        // Update if the achievements are already completed
+        // Unlock achievements that have already been completed, avoids renotifying
+        AchievementHandler.preCheckAchievements();
+        // Flute bonuses depend on achievements so should be initialized afterwards
+        // but the bonuses can affect some achievements so we need to recheck them once flutes are online
+        FluteEffectRunner.initialize(this.multiplier);
         AchievementHandler.preCheckAchievements();
 
         // TODO refactor to proper initialization methods
         if (player.regionStarters[GameConstants.Region.kanto]() != GameConstants.Starter.None) {
             Battle.generateNewEnemy();
         } else {
-            const battlePokemon = new BattlePokemon('MissingNo.', 0, PokemonType.None, PokemonType.None, 0, 0, 0, 0, new Amount(0, GameConstants.Currency.money), false, 0, GameConstants.BattlePokemonGender.NoGender);
+            const battlePokemon = new BattlePokemon('MissingNo.', 0, PokemonType.None, PokemonType.None, 0, 0, 0, 0, new Amount(0, GameConstants.Currency.money), false, 0, GameConstants.BattlePokemonGender.NoGender, GameConstants.ShadowStatus.None, EncounterType.route);
             Battle.enemyPokemon(battlePokemon);
         }
         //Safari.load();
-        Underground.energyTick(this.underground.getEnergyRegenTime());
         AchievementHandler.calculateMaxBonus(); //recalculate bonus based on active challenges
 
         const now = new Date();
         SeededDateRand.seedWithDate(now);
-        DailyDeal.generateDeals(this.underground.getDailyDealsMax(), now);
         BerryDeal.generateDeals(now);
         Weather.generateWeather(now);
-        GemDeal.generateDeals();
+        GemDeals.generateDeals();
         ShardDeal.generateDeals();
+        GenericDeal.generateDeals();
+        SafariPokemonList.generateSafariLists();
         RoamingPokemonList.generateIncreasedChanceRoutes(now);
+        WeatherApp.initialize();
+        DamageCalculator.initialize();
 
         if (Settings.getSetting('disableOfflineProgress').value === false) {
             this.computeOfflineEarnings();
         }
         this.checkAndFix();
 
+        if (Settings.getSetting('disableAutoSave').value === true) {
+            Notifier.notify({
+                type: NotificationConstants.NotificationOption.danger,
+                title: 'Auto Save Disabled',
+                message: 'You have disabled auto saving! Be sure to manually save before exiting or any progress will be lost!',
+                timeout: 5 * GameConstants.MINUTE,
+            });
+        }
+
         // If the player isn't on a route, they're in a town/dungeon
-        this.gameState = player.route() ? GameConstants.GameState.fighting : GameConstants.GameState.town;
+        this.gameState = player.route ? GameConstants.GameState.fighting : GameConstants.GameState.town;
     }
 
     computeOfflineEarnings() {
@@ -122,7 +179,7 @@ class Game {
             // Only allow up to 24 hours worth of bonuses
             const timeDiffOverride = Math.min(86400, timeDiffInSeconds);
             let region: GameConstants.Region = player.region;
-            let route: number = player.route() || GameConstants.StartingRoutes[region];
+            let route: number = player.route || GameConstants.StartingRoutes[region];
             if (!MapHelper.validRoute(route, region)) {
                 route = 1;
                 region = GameConstants.Region.kanto;
@@ -142,7 +199,7 @@ class Game {
             if (numberOfPokemonDefeated === 0) {
                 return;
             }
-            const routeMoney: number = PokemonFactory.routeMoney(player.route(), player.region, false);
+            const routeMoney: number = PokemonFactory.routeMoney(player.route, player.region, false);
             const baseMoneyToEarn = numberOfPokemonDefeated * routeMoney;
             const moneyToEarn = Math.floor(baseMoneyToEarn * 0.5);//Debuff for offline money
             App.game.wallet.gainMoney(moneyToEarn, true);
@@ -161,13 +218,17 @@ class Game {
                 const orbsUnlocked = App.game.dreamOrbController.orbs.filter((o) => !o.requirement || o.requirement.isCompleted());
                 const orbsEarned = Math.floor(timeDiffOverride / 3600);
                 if (orbsEarned > 0) {
+                    const orbAmounts = Object.fromEntries(orbsUnlocked.map(o => [o.color, 0]));
                     for (let i = 0; i < orbsEarned; i++) {
-                        GameHelper.incrementObservable(Rand.fromArray(orbsUnlocked).amount);
+                        const orb = Rand.fromArray(orbsUnlocked);
+                        GameHelper.incrementObservable(orb.amount);
+                        orbAmounts[orb.color]++;
                     }
+                    const messageAppend = Object.keys(orbAmounts).filter(key => orbAmounts[key] > 0).map(key => `<li>${orbAmounts[key]} ${key}</li>`).join('');
                     Notifier.notify({
                         type: NotificationConstants.NotificationOption.info,
                         title: 'Dream Orbs',
-                        message: `Gained ${orbsEarned} Dream Orbs while offline.`,
+                        message: `Gained ${orbsEarned} Dream Orbs while offline:<br /><ul class="mb-0">${messageAppend}</ul>`,
                         timeout: 2 * GameConstants.MINUTE,
                         setting: NotificationConstants.NotificationSetting.General.offline_earnings,
                     });
@@ -188,17 +249,6 @@ class Game {
                 App.game.quests.getQuestLine('Tutorial Quests').beginQuest(App.game.quests.getQuestLine('Tutorial Quests').curQuest());
             }
         }
-        // Battle Frontier not accessable (chances are people broke this themselves, but whatever...)
-        if (App.game.quests.getQuestLine('Mystery of Deoxys').state() == QuestLineState.inactive) {
-            if (App.game.statistics.battleFrontierHighestStageCompleted() >= 100) {
-                // Defeated stage 100, has obtained deoxys
-                App.game.quests.getQuestLine('Mystery of Deoxys').state(QuestLineState.ended);
-            } else if (App.game.statistics.gymsDefeated[GameConstants.getGymIndex('Champion Wallace')]() >= 1) {
-                // Has defeated the Hoenn champion, Quest is started
-                App.game.quests.getQuestLine('Mystery of Deoxys').state(QuestLineState.started);
-                App.game.quests.getQuestLine('Mystery of Deoxys').beginQuest(App.game.quests.getQuestLine('Mystery of Deoxys').curQuest());
-            }
-        }
         // Mining expedition questline
         if (App.game.quests.getQuestLine('Mining Expedition').state() == QuestLineState.inactive) {
             if (App.game.party.alreadyCaughtPokemon(142)) {
@@ -210,17 +260,7 @@ class Game {
                 App.game.quests.getQuestLine('Mining Expedition').beginQuest(App.game.quests.getQuestLine('Mining Expedition').curQuest());
             }
         }
-        // Vivillon questline (if not started due to gym bug)
-        if (App.game.quests.getQuestLine('The Great Vivillon Hunt!').state() == QuestLineState.inactive) {
-            if (App.game.party.alreadyCaughtPokemon(666.01)) {
-                // Has obtained Vivillon (Pokéball)
-                App.game.quests.getQuestLine('The Great Vivillon Hunt!').state(QuestLineState.ended);
-            } else if (App.game.badgeCase.badgeList[BadgeEnums.Iceberg]()) {
-                // Has the Iceberg badge, Quest is started
-                App.game.quests.getQuestLine('The Great Vivillon Hunt!').state(QuestLineState.started);
-                App.game.quests.getQuestLine('The Great Vivillon Hunt!').beginQuest(App.game.quests.getQuestLine('The Great Vivillon Hunt!').curQuest());
-            }
-        }
+
         // Check if Koga has been defeated, but have no safari ticket yet
         if (App.game.badgeCase.badgeList[BadgeEnums.Soul]() && !App.game.keyItems.itemList[KeyItemType.Safari_ticket].isUnlocked()) {
             App.game.keyItems.gainKeyItem(KeyItemType.Safari_ticket, true);
@@ -230,7 +270,7 @@ class Game {
             App.game.keyItems.gainKeyItem(KeyItemType.Gem_case, true);
         }
         // Check that none of our quest are less than their initial value
-        App.game.quests.questLines().filter(q => q.state() == 1 && q.curQuest() < q.quests.length).forEach(questLine => {
+        App.game.quests.questLines().filter(q => q.state() == 1 && q.curQuest() < q.quests().length).forEach(questLine => {
             const quest = questLine.curQuestObject();
             if (quest instanceof MultipleQuestsQuest) {
                 quest.quests.forEach((q) => {
@@ -245,10 +285,13 @@ class Game {
                 }
             }
         });
-        // Check for breeding pokemons not in queue
-        const breeding = [...App.game.breeding.eggList.map((l) => l().pokemon), ...App.game.breeding.queueList()];
-        App.game.party._caughtPokemon().filter((p) => p.breeding).forEach((p) => {
-            if (!breeding.includes(p.id)) {
+        // Check for breeding pokemons not in list or queue
+        const breeding = new Set([
+            ...App.game.breeding.eggList.map((l) => l().pokemon),
+            ...App.game.breeding.queueList().filter((q: HatcheryQueueEntry) => q[0] === EggType.Pokemon).map(q => q[1]),
+        ]);
+        App.game.party.caughtPokemon.filter((p) => p.breeding).forEach((p) => {
+            if (!breeding.has(p.id)) {
                 p.breeding = false;
             }
         });
@@ -256,6 +299,11 @@ class Game {
         App.game.breeding.eggList.filter(e => e().pokemon).forEach(e => {
             e().setPartyPokemon();
         });
+
+        // Kick player out of Client Island if they are not on the client
+        if (!App.isUsingClient && player._townName === 'Client Island') {
+            MapHelper.moveToTown('One Island');
+        }
     }
 
     start() {
@@ -320,12 +368,16 @@ class Game {
             // use a setTimeout to queue the event
             this.worker?.addEventListener('message', () => Settings.getSetting('useWebWorkerForGameTicks').value ? this.gameTick() : null);
 
-            // Let our worker know if the page is visible or not
             document.addEventListener('visibilitychange', () => {
+                // Let our worker know if the page is visible or not
                 if (pageHidden != document.hidden) {
                     pageHidden = document.hidden;
                     this.worker.postMessage({'pageHidden': pageHidden});
                 }
+
+                // Save resources by not displaying updates if game is not currently visible
+                const gameEl = document.getElementById('game');
+                document.hidden ? gameEl.classList.add('hidden') : gameEl.classList.remove('hidden');
             });
             this.worker.postMessage({'pageHidden': pageHidden});
             if (this.worker) {
@@ -338,6 +390,9 @@ class Game {
         window.onbeforeunload = () => {
             this.save();
         };
+
+        console.log('%cStop!', 'color: red; font-size: 36px; font-weight: bold;');
+        console.log('%cThis is a browser feature intended for developers. If you were told to copy-paste or enter something here to obtain an easter egg or unlock a secret, it can corrupt your save file, cause bugs, or otherwise break your game.', 'color: red; font-size: 16px;');
     }
 
     stop() {
@@ -403,49 +458,70 @@ class Game {
             const old = new Date(player._lastSeen);
             const now = new Date();
 
+
             // Check if it's a new day
             if (old.toLocaleDateString() !== now.toLocaleDateString()) {
+                // Time traveller flag
+                if (old > now) {
+                    Notifier.notify({
+                        title: 'Welcome Time Traveller!',
+                        message: `Please ensure you keep a backup of your old save as travelling through time can cause some serious problems.
+
+                        Any Pokémon you may have obtained in the future could cease to exist which could corrupt your save file!`,
+                        type: NotificationConstants.NotificationOption.danger,
+                        timeout: GameConstants.HOUR,
+                    });
+                    player._timeTraveller = true;
+                }
+
+                GameHelper.updateDay();
+                (App.game.farming.mutations.find(m => m instanceof EnigmaMutation) as EnigmaMutation).resetIndex();
+
                 SeededDateRand.seedWithDate(now);
                 // Give the player a free quest refresh
                 this.quests.freeRefresh(true);
                 //Refresh the Underground deals
-                DailyDeal.generateDeals(this.underground.getDailyDealsMax(), now);
                 BerryDeal.generateDeals(now);
-                if (this.underground.canAccess() || App.game.quests.isDailyQuestsUnlocked()) {
+                if (App.game.quests.isDailyQuestsUnlocked()) {
                     Notifier.notify({
                         title: 'It\'s a new day!',
-                        message: `${this.underground.canAccess() ? 'Your Underground deals have been updated.\n' : ''}` +
-                        `${App.game.quests.isDailyQuestsUnlocked() ? '<i>You have a free quest refresh.</i>' : ''}`,
+                        message: `${App.game.quests.isDailyQuestsUnlocked() ? '<i>You have a free quest refresh.</i>' : ''}`,
                         type: NotificationConstants.NotificationOption.info,
                         timeout: 3e4,
                     });
                 }
                 // Give the players more Battle Cafe spins
                 BattleCafeController.spinsLeft(BattleCafeController.spinsPerDay());
+                // Generate the weather forecast
+                WeatherApp.initialize();
+                // Refresh Friend Safari Pokemon List
+                SafariPokemonList.generateKalosSafariList();
 
-                DayOfWeekRequirement.date(now.getDay());
+                // Reset some temporary battles
+                Object.values(TemporaryBattleList).forEach(t => {
+                    if (t.optionalArgs?.resetDaily) {
+                        this.statistics.temporaryBattleDefeated[GameConstants.getTemporaryBattlesIndex(t.name)](0);
+                    }
+                });
             }
 
             // Check if it's a new hour
             if (old.getHours() !== now.getHours()) {
                 Weather.generateWeather(now);
                 RoamingPokemonList.generateIncreasedChanceRoutes(now);
+                // Check if it's weather change time
+                if (now.getHours() % Weather.period === 0) {
+                    WeatherApp.checkDateHasPassed();
+                }
             }
 
+            player._lastSeen = Date.now();
             this.save();
         }
 
         // Underground
-        Underground.counter += GameConstants.TICK_TIME;
-        if (Underground.counter >= GameConstants.UNDERGROUND_TICK) {
-            Underground.energyTick(Math.max(0, Underground.energyTick() - 1));
-            if (Underground.energyTick() == 0) {
-                // Check completed in case mine is locked out
-                Mine.checkCompleted();
-                this.underground.gainEnergy();
-                Underground.energyTick(this.underground.getEnergyRegenTime());
-            }
-            Underground.counter = 0;
+        if (this.underground.canAccess()) {
+            this.underground.update(GameConstants.TICK_TIME / GameConstants.SECOND);
         }
 
         // Farm
@@ -461,6 +537,11 @@ class Game {
             FluteEffectRunner.tick();
         }
 
+        this.zMoves.counter += GameConstants.TICK_TIME;
+        if (this.zMoves.counter >= GameConstants.ZMOVE_TICK) {
+            this.zMoves.tick();
+        }
+
         // Game timers
         GameHelper.counter += GameConstants.TICK_TIME;
         if (GameHelper.counter >= GameConstants.MINUTE) {
@@ -472,11 +553,18 @@ class Game {
         if (SaveReminder.counter >= 5 * GameConstants.MINUTE) {
             SaveReminder.tick();
         }
+
+        // update event calendar
+        this.specialEvents.counter += GameConstants.TICK_TIME;
+        if (this.specialEvents.counter >= GameConstants.SPECIAL_EVENT_TICK) {
+            this.specialEvents.tick();
+        }
     }
 
     save() {
-        player._lastSeen = Date.now();
-        Save.store(player);
+        if (Settings.getSetting('disableAutoSave').value === false) {
+            Save.store(player);
+        }
     }
 
     // Knockout getters/setters

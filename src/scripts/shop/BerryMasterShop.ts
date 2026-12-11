@@ -15,4 +15,21 @@ class BerryMasterShop extends Shop {
     }
 
     public amountInput = () => $('#berryMasterModal').find('input[name="amountOfItems"]');
+
+    public areaStatus() {
+        const itemStatusArray = super.areaStatus();
+        if (itemStatusArray.includes(areaStatus.locked)) {
+            return [areaStatus.locked];
+        }
+
+        const berryListIndex = GameConstants.BerryTraderLocations[this.parent.name];
+        if (berryListIndex > -1) {
+            const berryDeals = BerryDeal.list[berryListIndex]();
+            const berryTraderPokemon = berryDeals.filter(d => d.item.itemType instanceof PokemonItem).map(d => d.item.itemType.type) as PokemonNameType[];
+            const statuses = MapHelper.getPokemonAreaStatus(berryTraderPokemon);
+            itemStatusArray.push(...statuses);
+        }
+        return [...new Set(itemStatusArray)];
+    }
+
 }

@@ -10,3 +10,9 @@ src/declarations/
 Web.config
 report.*.json
 .DS_Store
+coverage/
+.stylelintcache
+
+# Claude
+.claude/
+CLAUDE.md

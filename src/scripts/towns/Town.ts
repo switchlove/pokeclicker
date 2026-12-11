@@ -1,16 +1,21 @@
+/// <reference path="../../declarations/TemporaryScriptTypes.d.ts" />
 ///<reference path="../../declarations/enums/Badges.d.ts"/>
 ///<reference path="NPC.ts"/>
 ///<reference path="KantoBerryMasterNPC.ts"/>
 ///<reference path="ProfNPC.ts"/>
 ///<reference path="RoamerNPC.ts"/>
+///<reference path="GiftNPC.ts"/>
+///<reference path="PokemonGiftNPC.ts"/>
+///<reference path="AssistantNPC.ts"/>
 ///<reference path="TownContent.ts"/>
 
 type TownOptionalArgument = {
     requirements?: Requirement[],
     npcs?: NPC[],
+    ignoreAreaStatus?: boolean
 };
 
-class Town {
+class Town implements TmpTownType {
     public name: string;
     public region: GameConstants.Region;
     public requirements: Requirement[];
@@ -19,6 +24,7 @@ class Town {
     public startingTown: boolean;
     public content: TownContent[];
     public subRegion: GameConstants.SubRegions;
+    public ignoreAreaStatus: boolean;
 
     constructor(
         name: string,
@@ -36,6 +42,7 @@ class Town {
         this.startingTown = GameConstants.StartingTowns.includes(this.name);
         this.content = content;
         this.subRegion = subRegion;
+        this.ignoreAreaStatus = optional.ignoreAreaStatus ?? false;
 
         if (GymList[name]) {
             const gym = GymList[name];
@@ -45,6 +52,9 @@ class Town {
             this.content.push(new DockTownContent());
         }
         if (GameConstants.StartingTowns.includes(name)) {
+            if (region > GameConstants.Region.kanto) {// Kanto is treated separately
+                this.content.push(new PickStarterContent());
+            }
             this.content.push(new NextRegionTownContent());
         }
         content.forEach((c) => {

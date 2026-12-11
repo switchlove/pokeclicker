@@ -12,7 +12,8 @@ class HatchEggsQuest extends Quest implements QuestInterface {
     }
 
     public static generateData(): any[] {
-        const amount = SeededRand.intBetween(1, 30);
+        const highestRegion = player.highestRegion();
+        const amount = SeededRand.intBetween(1, (10 + (5 * highestRegion)));
         const reward = this.calcReward(amount);
         return [amount, reward];
     }
@@ -22,8 +23,8 @@ class HatchEggsQuest extends Quest implements QuestInterface {
         return super.randomizeReward(reward);
     }
 
-    get description(): string {
-        return `Hatch ${this.amount.toLocaleString('en-US')} Eggs.`;
+    get defaultDescription(): string {
+        return `Hatch ${this.amount.toLocaleString('en-US')} ${GameConstants.pluralizeString('Egg', this.amount)}.`;
     }
 
     toJSON() {

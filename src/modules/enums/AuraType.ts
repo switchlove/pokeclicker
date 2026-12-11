@@ -10,6 +10,8 @@ enum AuraType {
     Boost,
     Roaming,
     Ev,
+    Decay,
+    Xp,
 }
 
 export default AuraType;

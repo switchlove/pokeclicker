@@ -1,5 +1,4 @@
 /// <reference path="../../declarations/GameHelper.d.ts" />
-/// <reference path="../Battle.ts" />
 
 class DungeonBattle extends Battle {
 
@@ -41,20 +40,21 @@ class DungeonBattle extends Battle {
 
         if (DungeonRunner.fightingBoss()) {
             DungeonRunner.fightingBoss(false);
-            DungeonRunner.defeatedBoss(true);
+            DungeonRunner.defeatedBoss(enemyPokemon.name);
         }
         enemyPokemon.defeat();
         App.game.breeding.progressEggsBattle(DungeonRunner.dungeon.difficultyRoute, player.region);
         player.lowerItemMultipliers(MultiplierDecreaser.Battle);
 
         // Clearing Dungeon tile
-        DungeonRunner.map.currentTile().type(GameConstants.DungeonTile.empty);
+        DungeonRunner.map.currentTile().type(GameConstants.DungeonTileType.empty);
         DungeonRunner.map.currentTile().calculateCssClass();
 
         // Attempting to catch Pokemon
         const isShiny: boolean = enemyPokemon.shiny;
-        const pokeBall: GameConstants.Pokeball = App.game.pokeballs.calculatePokeballToUse(enemyPokemon.id, isShiny);
-        const route = player.town()?.dungeon?.difficultyRoute || 1;
+        const isShadow: boolean = enemyPokemon.shadow == GameConstants.ShadowStatus.Shadow;
+        const pokeBall: GameConstants.Pokeball = App.game.pokeballs.calculatePokeballToUse(enemyPokemon.id, isShiny, isShadow, enemyPokemon.encounterType);
+        const route = player.town?.dungeon?.difficultyRoute || 1;
         const region = player.region;
         if (pokeBall !== GameConstants.Pokeball.None) {
             this.prepareCatch(enemyPokemon, pokeBall);
@@ -76,12 +76,39 @@ class DungeonBattle extends Battle {
      * Handles defeating a trainer Pokemon
      */
     private static defeatTrainerPokemon() {
-        this.enemyPokemon().defeat(true);
+        const enemyPokemon: BattlePokemon = this.enemyPokemon();
+        enemyPokemon.defeat(true);
 
         GameHelper.incrementObservable(this.trainerPokemonIndex);
         App.game.breeding.progressEggsBattle(DungeonRunner.dungeon.difficultyRoute, player.region);
         player.lowerItemMultipliers(MultiplierDecreaser.Battle);
 
+        if (this.enemyPokemon().shadow == GameConstants.ShadowStatus.Shadow) {
+            // Attempting to catch Pokemon
+            const isShiny: boolean = enemyPokemon.shiny;
+            const isShadow: boolean = enemyPokemon.shadow == GameConstants.ShadowStatus.Shadow;
+            const pokeBall: GameConstants.Pokeball = App.game.pokeballs.calculatePokeballToUse(enemyPokemon.id, isShiny, isShadow, enemyPokemon.encounterType);
+            const route = player.town?.dungeon?.difficultyRoute || 1;
+            const region = player.region;
+            if (pokeBall !== GameConstants.Pokeball.None) {
+                this.prepareCatch(enemyPokemon, pokeBall);
+                setTimeout(
+                    () => {
+                        this.attemptCatch(enemyPokemon, route, region);
+                        DungeonBattle.nextTrainerPokemon();
+                    },
+                    App.game.pokeballs.calculateCatchTime(pokeBall)
+                );
+            } else {
+                DungeonBattle.nextTrainerPokemon();
+            }
+        } else {
+            DungeonBattle.nextTrainerPokemon();
+        }
+    }
+
+
+    private static nextTrainerPokemon() {
         // No Pokemon left, trainer defeated
         if (this.trainerPokemonIndex() >= this.trainer().getTeam().length) {
             // rewards for defeating trainer
@@ -100,17 +127,19 @@ class DungeonBattle extends Battle {
 
             DungeonRunner.fighting(false);
             GameHelper.incrementObservable(DungeonRunner.encountersWon);
+            if (DungeonRunner.fightingBoss()) {
+                DungeonRunner.defeatedBoss(DungeonBattle.trainer().name);
+            }
             this.trainer(null);
             this.trainerPokemonIndex(0);
 
             // Clearing Dungeon tile
-            DungeonRunner.map.currentTile().type(GameConstants.DungeonTile.empty);
+            DungeonRunner.map.currentTile().type(GameConstants.DungeonTileType.empty);
             DungeonRunner.map.currentTile().calculateCssClass();
 
             // Update boss
             if (DungeonRunner.fightingBoss()) {
                 DungeonRunner.fightingBoss(false);
-                DungeonRunner.defeatedBoss(true);
                 DungeonRunner.dungeonWon();
             }
         // Generate next trainer Pokemon
@@ -131,18 +160,18 @@ class DungeonBattle extends Battle {
             const enemyPokemon = PokemonFactory.generateDungeonPokemon(pokemon, DungeonRunner.chestsOpened(), DungeonRunner.dungeon.baseHealth, DungeonRunner.dungeonLevel());
             this.enemyPokemon(enemyPokemon);
 
-            PokemonHelper.incrementPokemonStatistics(enemyPokemon.id, GameConstants.STATISTIC_ENCOUNTERED, enemyPokemon.shiny, enemyPokemon.gender);
+            PokemonHelper.incrementPokemonStatistics(enemyPokemon.id, GameConstants.PokemonStatisticsType.Encountered, enemyPokemon.shiny, enemyPokemon.gender, enemyPokemon.shadow);
             // Shiny
             if (enemyPokemon.shiny) {
                 App.game.logbook.newLog(
                     LogBookTypes.SHINY,
                     App.game.party.alreadyCaughtPokemon(this.enemyPokemon().id, true)
                         ? createLogContent.encounterShinyDupe({
-                            location: player.town().dungeon.name,
+                            location: player.town.dungeon.name,
                             pokemon: this.enemyPokemon().name,
                         })
                         : createLogContent.encounterShiny({
-                            location: player.town().dungeon.name,
+                            location: player.town.dungeon.name,
                             pokemon: this.enemyPokemon().name,
                         })
                 );
@@ -150,7 +179,7 @@ class DungeonBattle extends Battle {
                 App.game.logbook.newLog(
                     LogBookTypes.NEW,
                     createLogContent.encounterWild({
-                        location: player.town().dungeon.name,
+                        location: player.town.dungeon.name,
                         pokemon: this.enemyPokemon().name,
                     })
                 );
@@ -171,20 +200,20 @@ class DungeonBattle extends Battle {
         this.catching(false);
         this.counter = 0;
         const enemyPokemon = PokemonFactory.generateDungeonPokemon(pokemon
-            , DungeonRunner.chestsOpened(), DungeonRunner.dungeon.baseHealth * 2, DungeonRunner.dungeonLevel());
+            , DungeonRunner.chestsOpened(), DungeonRunner.dungeon.baseHealth * 2, DungeonRunner.dungeonLevel(), true);
         this.enemyPokemon(enemyPokemon);
-        PokemonHelper.incrementPokemonStatistics(enemyPokemon.id, GameConstants.STATISTIC_ENCOUNTERED, enemyPokemon.shiny, enemyPokemon.gender);
+        PokemonHelper.incrementPokemonStatistics(enemyPokemon.id, GameConstants.PokemonStatisticsType.Encountered, enemyPokemon.shiny, enemyPokemon.gender, enemyPokemon.shadow);
         // Shiny
         if (enemyPokemon.shiny) {
             App.game.logbook.newLog(
                 LogBookTypes.SHINY,
                 App.game.party.alreadyCaughtPokemon(this.enemyPokemon().id, true)
                     ? createLogContent.encounterShinyDupe({
-                        location: player.town().dungeon.name,
+                        location: player.town.dungeon.name,
                         pokemon: this.enemyPokemon().name,
                     })
                     : createLogContent.encounterShiny({
-                        location: player.town().dungeon.name,
+                        location: player.town.dungeon.name,
                         pokemon: this.enemyPokemon().name,
                     })
             );
@@ -192,7 +221,7 @@ class DungeonBattle extends Battle {
             App.game.logbook.newLog(
                 LogBookTypes.NEW,
                 createLogContent.encounterWild({
-                    location: player.town().dungeon.name,
+                    location: player.town.dungeon.name,
                     pokemon: this.enemyPokemon().name,
                 })
             );
@@ -209,7 +238,7 @@ class DungeonBattle extends Battle {
         const pokemon = this.trainer().getTeam()[this.trainerPokemonIndex()];
         const baseHealth = DungeonRunner.fightingBoss() ? pokemon.maxHealth : DungeonRunner.dungeon.baseHealth;
         const level = DungeonRunner.fightingBoss() ? pokemon.level : DungeonRunner.dungeonLevel();
-        const enemyPokemon = PokemonFactory.generateDungeonTrainerPokemon(pokemon, DungeonRunner.chestsOpened(), baseHealth, level);
+        const enemyPokemon = PokemonFactory.generateDungeonTrainerPokemon(pokemon, DungeonRunner.chestsOpened(), baseHealth, level, DungeonRunner.fightingBoss(), this.trainer().getTeam().length);
 
         this.enemyPokemon(enemyPokemon);
     }
@@ -224,18 +253,18 @@ class DungeonBattle extends Battle {
         // Pokemon
         if (enemy instanceof DungeonBossPokemon) {
             this.enemyPokemon(PokemonFactory.generateDungeonBoss(enemy, DungeonRunner.chestsOpened()));
-            PokemonHelper.incrementPokemonStatistics(this.enemyPokemon().id, GameConstants.STATISTIC_ENCOUNTERED, this.enemyPokemon().shiny, this.enemyPokemon().gender);
+            PokemonHelper.incrementPokemonStatistics(this.enemyPokemon().id, GameConstants.PokemonStatisticsType.Encountered, this.enemyPokemon().shiny, this.enemyPokemon().gender, this.enemyPokemon().shadow);
             // Shiny
             if (this.enemyPokemon().shiny) {
                 App.game.logbook.newLog(
                     LogBookTypes.SHINY,
                     App.game.party.alreadyCaughtPokemon(this.enemyPokemon().id, true)
                         ? createLogContent.encounterShinyDupe({
-                            location: player.town().dungeon.name,
+                            location: player.town.dungeon.name,
                             pokemon: this.enemyPokemon().name,
                         })
                         : createLogContent.encounterShiny({
-                            location: player.town().dungeon.name,
+                            location: player.town.dungeon.name,
                             pokemon: this.enemyPokemon().name,
                         })
                 );
@@ -243,7 +272,7 @@ class DungeonBattle extends Battle {
                 App.game.logbook.newLog(
                     LogBookTypes.NEW,
                     createLogContent.encounterWild({
-                        location: player.town().dungeon.name,
+                        location: player.town.dungeon.name,
                         pokemon: this.enemyPokemon().name,
                     })
                 );

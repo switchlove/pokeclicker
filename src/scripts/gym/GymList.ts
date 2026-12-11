@@ -11,7 +11,7 @@ GymList['Pewter City'] = new Gym(
     ],
     BadgeEnums.Boulder,
     250,
-    'I took you for granted, and so I lost. As proof of your victory, I confer on you this... the official Pokémon League Boulder Badge.',
+    'I took you for granted, and so I lost. As proof of your victory, I confer on you this... the official Pokémon League BoulderBadge.',
     [new RouteKillRequirement(10, GameConstants.Region.kanto, 2)]
 );
 GymList['Cerulean City'] = new Gym(
@@ -23,10 +23,10 @@ GymList['Cerulean City'] = new Gym(
     ],
     BadgeEnums.Cascade,
     500,
-    'Wow! You\'re too much, all right! You can have the Cascade Badge to show that you beat me.',
+    'Wow! You\'re too much, all right! You can have the CascadeBadge to show that you beat me.',
     [new RouteKillRequirement(10, GameConstants.Region.kanto, 4)],
     () => {
-        App.game.quests.getQuestLine('Team Rocket').beginQuest();
+        App.game.quests.getQuestLine('Team Rocket').beginQuest(0, undefined, true);
     }
 );
 GymList['Vermilion City'] = new Gym(
@@ -70,7 +70,7 @@ GymList['Saffron City'] = new Gym(
     BadgeEnums.Marsh,
     2500,
     'This loss shocks me! But a loss is a loss. I admit I didn\'t work hard enough to win. You earned the MarshBadge.',
-    [new TemporaryBattleRequirement('Blue 5')]
+    [new QuestLineStepCompletedRequirement('Team Rocket', 3)]
 );
 GymList['Fuchsia City'] = new Gym(
     'Koga',
@@ -92,7 +92,7 @@ GymList['Fuchsia City'] = new Gym(
     ],
     () => {
         App.game.keyItems.gainKeyItem(KeyItemType.Safari_ticket, true);
-        App.game.quests.getQuestLine('Mining Expedition').beginQuest();
+        App.game.quests.getQuestLine('Mining Expedition').beginQuest(0, undefined, true);
     }
 );
 GymList['Cinnabar Island'] = new Gym(
@@ -109,7 +109,7 @@ GymList['Cinnabar Island'] = new Gym(
     'I have burned down to nothing! Not even ashes remain! You have earned the VolcanoBadge.',
     [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Pokémon Mansion'))],
     () => {
-        App.game.quests.getQuestLine('Bill\'s Errand').beginQuest();
+        App.game.quests.getQuestLine('Bill\'s Errand').beginQuest(0, undefined, true);
     }
 );
 GymList['Viridian City'] = new Gym(
@@ -133,8 +133,10 @@ GymList['Viridian City'] = new Gym(
     ],
     () => {
         App.game.keyItems.gainKeyItem(KeyItemType.Gem_case, true);
-        App.game.quests.getQuestLine('Persons of Interest').beginQuest();
-    }
+        App.game.quests.getQuestLine('Persons of Interest').beginQuest(0, undefined, true);
+    },
+    undefined,
+    { imageName: 'Team Rocket Boss Giovanni' }
 );
 
 // Kanto Elite 4
@@ -151,7 +153,10 @@ GymList['Elite Lorelei'] = new Gym(
     BadgeEnums.Elite_Lorelei,
     7500,
     '...Things shouldn\'t be this way!',
-    [new GymBadgeRequirement(BadgeEnums.Earth)]
+    [new GymBadgeRequirement(BadgeEnums.Earth)],
+    undefined,
+    undefined,
+    { battleBackground: 'Ice' }
 );
 GymList['Elite Bruno'] = new Gym(
     'Bruno',
@@ -166,7 +171,10 @@ GymList['Elite Bruno'] = new Gym(
     BadgeEnums.Elite_Bruno,
     7500,
     'Why? How could I lose?',
-    [new GymBadgeRequirement(BadgeEnums.Elite_Lorelei)]
+    [new GymBadgeRequirement(BadgeEnums.Elite_Lorelei)],
+    undefined,
+    undefined,
+    { battleBackground: 'Cave' }
 );
 GymList['Elite Agatha'] = new Gym(
     'Agatha',
@@ -181,7 +189,10 @@ GymList['Elite Agatha'] = new Gym(
     BadgeEnums.Elite_Agatha,
     7500,
     'Oh, my! You\'re something special, child!',
-    [new GymBadgeRequirement(BadgeEnums.Elite_Bruno)]
+    [new GymBadgeRequirement(BadgeEnums.Elite_Bruno)],
+    undefined,
+    undefined,
+    { battleBackground: 'Graveyard' }
 );
 GymList['Elite Lance'] = new Gym(
     'Lance',
@@ -196,7 +207,10 @@ GymList['Elite Lance'] = new Gym(
     BadgeEnums.Elite_Lance,
     7500,
     'That\'s it! I hate to admit it, but you are a Pokémon master!',
-    [new GymBadgeRequirement(BadgeEnums.Elite_Agatha)]
+    [new GymBadgeRequirement(BadgeEnums.Elite_Agatha)],
+    undefined,
+    undefined,
+    { battleBackground: 'GemCave' }
 );
 // Kanto Champion
 GymList['Champion Blue'] = new Gym(
@@ -224,7 +238,8 @@ GymList['Champion Blue'] = new Gym(
     'NO! That can\'t be! You beat me at my best! After all that work to become the League Champ? My reign is over already? It\'s not fair!',
     [new GymBadgeRequirement(BadgeEnums.Elite_Lance)],
     () => {},
-    { champion: true }
+    { champion: true },
+    { battleBackground: 'GemCave' }
 );
 
 //Johto Gyms
@@ -236,7 +251,7 @@ GymList['Violet City'] = new Gym(
         new GymPokemon('Pidgeotto', 112000, 9),
     ],
     BadgeEnums.Zephyr,
-    250,
+    500,
     '...Darn! My Dad\'s cherished bird Pokémon... All right. Take this. It\'s the official Pokémon League Zephyr Badge.',
     [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Sprout Tower'))]
 );
@@ -249,7 +264,7 @@ GymList['Azalea Town'] = new Gym(
         new GymPokemon('Scyther', 119000, 16),
     ],
     BadgeEnums.Hive,
-    500,
+    1000,
     'Whoa, amazing! You\'re an expert on Pokémon! My research isn\'t complete yet. Ok, you win. Take this Badge.',
     [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Slowpoke Well'))]
 );
@@ -261,7 +276,7 @@ GymList['Goldenrod City'] = new Gym(
         new GymPokemon('Miltank', 170000, 20),
     ],
     BadgeEnums.Plain,
-    1000,
+    1500,
     '...Sniff... What? What do you want? A badge? Oh, right. I forgot. Here\'s the Plain Badge.',
     [new RouteKillRequirement(10, GameConstants.Region.johto, 34)]
 );
@@ -275,11 +290,12 @@ GymList['Ecruteak City'] = new Gym(
         new GymPokemon('Haunter', 130000, 23),
     ],
     BadgeEnums.Fog,
-    1500,
+    2500,
     'I\'m not good enough yet... All right. This Badge is yours.',
     [new GymBadgeRequirement(BadgeEnums.Plain)],
     () => {
-        App.game.quests.getQuestLine('Team Rocket Again').beginQuest();
+        App.game.quests.getQuestLine('Team Rocket Again').beginQuest(0, undefined, true);
+        App.game.quests.getQuestLine('The Sick Ampharos').beginQuest(0, undefined, true);
     }
 );
 GymList['Cianwood City'] = new Gym(
@@ -290,9 +306,9 @@ GymList['Cianwood City'] = new Gym(
         new GymPokemon('Poliwrath', 183000, 30),
     ],
     BadgeEnums.Storm,
-    2500,
+    3500,
     'Wha? Huh? I lost? How about that! You\'re worthy of the Storm Badge!',
-    [new GymBadgeRequirement(BadgeEnums.Fog)]
+    [new QuestLineStepCompletedRequirement('The Sick Ampharos', 2)]
 );
 GymList['Olivine City'] = new Gym(
     'Jasmine',
@@ -303,9 +319,9 @@ GymList['Olivine City'] = new Gym(
         new GymPokemon('Steelix', 182000, 35),
     ],
     BadgeEnums.Mineral,
-    3500,
+    4000,
     '...You are a better trainer than me, in both skill and kindness. In accordance with League rules, I confer upon you this Badge.',
-    [new GymBadgeRequirement(BadgeEnums.Storm)]
+    [new QuestLineCompletedRequirement('The Sick Ampharos')]
 );
 GymList['Mahogany Town'] = new Gym(
     'Pryce',
@@ -316,7 +332,7 @@ GymList['Mahogany Town'] = new Gym(
         new GymPokemon('Piloswine', 196000, 31),
     ],
     BadgeEnums.Glacier,
-    4000,
+    5000,
     'Ah, I am impressed by your prowess. With your strong will, I know you will overcome all life\'s obstacles. You are worthy of this Badge!',
     [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Team Rocket\'s Hideout'))]
 );
@@ -330,7 +346,7 @@ GymList['Blackthorn City'] = new Gym(
         new GymPokemon('Kingdra', 220000, 40),
     ],
     BadgeEnums.Rising,
-    5000,
+    7500,
     'Here, this is the Rising Badge... Hurry up! Take it!',
     [new GymBadgeRequirement(BadgeEnums.Glacier)]
 );
@@ -347,7 +363,7 @@ GymList['Elite Will'] = new Gym(
         new GymPokemon('Xatu', 260250, 42),
     ],
     BadgeEnums.Elite_Will,
-    7500,
+    10000,
     'Even though I was defeated, I won\'t change my course. I will continue battling until I stand above all Trainers! Now move on and experience the true ferocity of the Elite Four.',
     [new TemporaryBattleRequirement('Silver 5')]
 );
@@ -362,10 +378,10 @@ GymList['Elite Koga'] = new Gym(
         new GymPokemon('Crobat', 260250, 44),
     ],
     BadgeEnums.Elite_Koga,
-    7500,
+    10000,
     'I subjected you to everything I could muster. But my efforts failed. I must hone my skills. Go on to the next room, and put your abilities to the test!',
     [new GymBadgeRequirement(BadgeEnums.Elite_Will)],
-    undefined, undefined, 'Elite Koga'
+    undefined, undefined, { displayName: 'Elite Koga' }
 );
 GymList['Elite Bruno2'] = new Gym(
     'Bruno2',
@@ -378,10 +394,10 @@ GymList['Elite Bruno2'] = new Gym(
         new GymPokemon('Machamp', 260250, 46),
     ],
     BadgeEnums.Elite_Bruno2,
-    7500,
+    10000,
     'Having lost, I have no right to say anything… Go face your next challenge!',
     [new GymBadgeRequirement(BadgeEnums.Elite_Koga)],
-    undefined, undefined, 'Elite Bruno'
+    undefined, undefined, { displayName: 'Elite Bruno' }
 );
 GymList['Elite Karen'] = new Gym(
     'Karen',
@@ -394,7 +410,7 @@ GymList['Elite Karen'] = new Gym(
         new GymPokemon('Houndoom', 266000, 47),
     ],
     BadgeEnums.Elite_Karen,
-    7500,
+    10000,
     'Strong Pokémon. Weak Pokémon. That is only the selfish perception of people. Truly skilled Trainers should try to win with the Pokémon they love best. I like your style. You understand what\'s important. Go on — — the Champion is waiting.',
     [new GymBadgeRequirement(BadgeEnums.Elite_Bruno2)]
 );
@@ -411,7 +427,7 @@ GymList['Champion Lance'] = new Gym(
         new GymPokemon('Dragonite', 270000, 50),
     ],
     BadgeEnums.Elite_JohtoChampion,
-    7500,
+    13000,
     '…It\'s over. But it\'s an odd feeling. I\'m not angry that I lost. In fact, I feel happy. Happy that I witnessed the rise of a great new Champion!',
     [new GymBadgeRequirement(BadgeEnums.Elite_Karen)],
     () => {},
@@ -442,7 +458,8 @@ GymList['Dewford Town'] = new Gym(
     ],
     BadgeEnums.Knuckle,
     2000,
-    'Whoah, wow! You made a much bigger splash than I expected! You swamped me! Okay, you\'ve got me. Take this Gym Badge!'
+    'Whoah, wow! You made a much bigger splash than I expected! You swamped me! Okay, you\'ve got me. Take this Gym Badge!',
+    [new TemporaryBattleRequirement('May 2')]
 );
 GymList['Mauville City'] = new Gym(
     'Wattson',
@@ -458,7 +475,7 @@ GymList['Mauville City'] = new Gym(
     'Wahahahah! Fine, I lost! You ended up giving me a thrill! Take this Badge!',
     [new TemporaryBattleRequirement('Wally 1')],
     () => {
-        App.game.quests.getQuestLine('Land vs. Water').beginQuest();
+        App.game.quests.getQuestLine('Land vs. Water').beginQuest(0, undefined, true);
     }
 );
 GymList['Lavaridge Town'] = new Gym(
@@ -472,7 +489,8 @@ GymList['Lavaridge Town'] = new Gym(
     ],
     BadgeEnums.Heat,
     4000,
-    'Oh... I guess I was trying too hard... I... I\'ve only recently become a Gym Leader. I tried too hard to be someone I\'m not. I have to do things my natural way. If I don\'t, my Pokémon will be confused. Thanks for teaching me that. For that, you deserve this.'
+    'Oh... I guess I was trying too hard... I... I\'ve only recently become a Gym Leader. I tried too hard to be someone I\'m not. I have to do things my natural way. If I don\'t, my Pokémon will be confused. Thanks for teaching me that. For that, you deserve this.',
+    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Jagged Pass'))]
 );
 GymList['Petalburg City'] = new Gym(
     'Norman',
@@ -517,7 +535,8 @@ GymList['Mossdeep City'] = new Gym(
     ],
     BadgeEnums.Mind,
     8000,
-    'What? Our combination... was shattered! It can\'t be helped. You\'ve won... So, in recognition, take this Gym Badge.'
+    'What? Our combination... was shattered! It can\'t be helped. You\'ve won... So, in recognition, take this Gym Badge.',
+    [new RouteKillRequirement(10, GameConstants.Region.hoenn, 125)]
 );
 GymList['Sootopolis City'] = new Gym(
     'Juan',
@@ -590,7 +609,7 @@ GymList['Elite Drake'] = new Gym(
     [
         new GymPokemon('Shelgon', 1064000, 52),
         new GymPokemon('Altaria', 1072000, 54),
-        new GymPokemon('Flygon', 1076000, 53),
+        new GymPokemon('Kingdra', 1076000, 53),
         new GymPokemon('Flygon', 1076000, 53),
         new GymPokemon('Salamence', 1157000, 55),
     ],
@@ -616,9 +635,7 @@ GymList['Champion Wallace'] = new Gym(
     16000,
     'I, the Champion, fall in defeat… That was wonderful work. You were elegant, infuriatingly so. And yet it was utterly glorious! Kudos to you! You are a truly noble Pokémon Trainer!',
     [new GymBadgeRequirement(BadgeEnums.Elite_Drake)],
-    () => {
-        App.game.quests.getQuestLine('Mystery of Deoxys').beginQuest();
-    },
+    () => {},
     { champion: true }
 );
 
@@ -631,9 +648,10 @@ GymList['Mikan Island'] = new Gym(
         new GymPokemon('Blastoise', 2307500, 24),
     ],
     BadgeEnums['Coral-Eye'],
-    740,
+    10000,
     'I can see why you made it so far in the Indigo League, and I bet you\'ll do pretty well in the Orange League.\n' +
-    'This is the Coral-Eye Badge of the Mikan Gym, to prove that you won your match!'
+    'This is the Coral-Eye Badge of the Mikan Gym, to prove that you won your match!',
+    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Tanoby Ruins'))]
 );
 GymList['Navel Island'] = new Gym(
     'Danny',
@@ -646,8 +664,9 @@ GymList['Navel Island'] = new Gym(
         new GymPokemon('Electrode', 923000, 24),
     ],
     BadgeEnums.Sea_Ruby,
-    740,
-    'You and the others were great.\nNow I\'d like to give you and your fellow challengers something you really deserve. The Sea Ruby badge. It\'s yours.'
+    10000,
+    'You and the others were great.\nNow I\'d like to give you and your fellow challengers something you really deserve. The Sea Ruby badge. It\'s yours.',
+    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Lost Cave'))]
 );
 GymList['Trovita Island'] = new Gym(
     'Rudy',
@@ -658,8 +677,9 @@ GymList['Trovita Island'] = new Gym(
         new GymPokemon('Starmie', 1538333, 24),
     ],
     BadgeEnums.Spike_Shell,
-    740,
-    'Nice job, guys. Here are your Spike Shell badges, guys.'
+    10000,
+    'Nice job, guys. Here are your Spike Shell badges, guys.',
+    [new RouteKillRequirement(10, GameConstants.Region.kanto, 41)]
 );
 GymList['Kumquat Island'] = new Gym(
     'Luana',
@@ -669,8 +689,9 @@ GymList['Kumquat Island'] = new Gym(
         new GymPokemon('Marowak', 2307500, 24),
     ],
     BadgeEnums.Jade_Star,
-    740, //TODO
-    'You did a fine job.\nAnd now, as Kumquat Island gym leader, and a member of the Orange Crew, I happily present this token of your victory.'
+    10000,
+    'You did a fine job.\nAnd now, as Kumquat Island gym leader, and a member of the Orange Crew, I happily present this token of your victory.',
+    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Icefall Cave'))]
 );
 
 // Orange league champion
@@ -686,10 +707,166 @@ GymList['Supreme Gym Leader Drake'] = new Gym(
         new GymPokemon('Dragonite', 1124400, 37),
     ],
     BadgeEnums.Elite_OrangeChampion,
-    4800,
-    'You really deserve that trophy. You\'re a great Pokémon trainer.'
+    12000,
+    'You really deserve that trophy. You\'re a great Pokémon trainer.',
+    [
+        new GymBadgeRequirement(BadgeEnums['Coral-Eye']),
+        new GymBadgeRequirement(BadgeEnums.Sea_Ruby),
+        new GymBadgeRequirement(BadgeEnums.Spike_Shell),
+        new GymBadgeRequirement(BadgeEnums.Jade_Star),
+    ]
 );
 
+// Orre Gyms
+GymList['Cipher Admin Ein'] = new Gym (
+    'Cipher Admin Ein',
+    'Cipher Admin Ein',
+    [
+        new GymPokemon('Crobat', 12099520, 48),
+        new GymPokemon('Pelipper', 12099520, 49),
+        new GymPokemon('Rhydon', 12099520, 50),
+        new GymPokemon('Starmie', 12099520, 49),
+        new GymPokemon('Manectric', 12099520, 50),
+    ],
+    BadgeEnums.Elite_F_Disk,
+    12000,
+    'Urrrgh… What unbelievable power…',
+    [new QuestLineCompletedRequirement('Shadows in the Desert')],
+    undefined, undefined, { displayName: 'Challenge Ein' }
+);
+GymList['Cipher Admin Miror B.'] = new Gym (
+    'Cipher Admin Miror B',
+    'Cipher Admin Miror B.',
+    [
+        new GymPokemon('Ludicolo', 11599520, 44),
+        new GymPokemon('Ludicolo', 11599520, 45),
+        new GymPokemon('Loudred', 11599520, 46),
+        new GymPokemon('Golduck', 11599520, 45),
+        new GymPokemon('Armaldo', 11599520, 43),
+    ],
+    BadgeEnums.Elite_L_Disk,
+    12000,
+    'I\'m an awesome dancer… But I can\'t win in battles!',
+    [new QuestLineCompletedRequirement('Shadows in the Desert')],
+    undefined, undefined, { displayName: 'Challenge Miror B.' }
+);
+GymList['Cipher Admin Dakim'] = new Gym (
+    'Cipher Admin Dakim',
+    'Cipher Admin Dakim',
+    [
+        new GymPokemon('Claydol', 11999520, 46),
+        new GymPokemon('Forretress', 11999520, 45),
+        new GymPokemon('Flygon', 11999520, 46),
+        new GymPokemon('Whiscash', 11999520, 46),
+        new GymPokemon('Houndoom', 11999520, 47),
+    ],
+    BadgeEnums.Elite_R_Disk,
+    12000,
+    'This can\'t be! The mighty Dakim loses again?',
+    [new QuestLineCompletedRequirement('Shadows in the Desert')],
+    undefined, undefined, { displayName: 'Challenge Dakim' }
+);
+GymList['Cipher Admin Venus'] = new Gym (
+    'Cipher Admin Venus',
+    'Cipher Admin Venus',
+    [
+        new GymPokemon('Bellossom', 12299520, 47),
+        new GymPokemon('Misdreavus', 12299520, 47),
+        new GymPokemon('Raichu', 12299520, 48),
+        new GymPokemon('Wigglytuff', 12299520, 48),
+        new GymPokemon('Milotic', 12299520, 48),
+    ],
+    BadgeEnums.Elite_U_Disk,
+    12000,
+    'I shall forget that I ever battled with you. Yes, that\'s what I\'ll do. Ohohohoh!',
+    [new QuestLineCompletedRequirement('Shadows in the Desert')],
+    undefined, undefined, { displayName: 'Challenge Venus' }
+);
+GymList['Cipher Admin Lovrina'] = new Gym ( //Kalos E4 difficulty, plus 10% per Orre Colosseum boss
+    'Cipher Admin Lovrina',
+    'Cipher Admin Lovrina',
+    [
+        new GymPokemon('Shuckle', 30994948, 100),
+        new GymPokemon('Milotic', 30994948, 100),
+        new GymPokemon('Wobbuffet', 30994948, 100),
+        new GymPokemon('Blissey', 30994948, 100),
+        new GymPokemon('Misdreavus', 30994948, 100),
+        new GymPokemon('Meganium', 30994948, 100),
+    ],
+    BadgeEnums.Elite_ColosseumLovrina,
+    65000,
+    'I was so impressed by your toughness! Because you are so tough, I\'ll let you be the first member in my fan club! Doesn\'t that so make your day?',
+    [new QuestLineCompletedRequirement('Gale of Darkness')],
+    undefined, undefined, { displayName: 'Challenge Lovrina' }
+);
+GymList['Cipher Admin Snattle'] = new Gym (
+    'Cipher Admin Snattle',
+    'Cipher Admin Snattle',
+    [
+        new GymPokemon('Electrode', 34094443, 100),
+        new GymPokemon('Gengar', 34094443, 100),
+        new GymPokemon('Muk', 34094443, 100),
+        new GymPokemon('Glalie', 34094443, 100),
+        new GymPokemon('Regirock', 34094443, 100),
+        new GymPokemon('Regice', 34094443, 100),
+    ],
+    BadgeEnums.Elite_ColosseumSnattle,
+    70000,
+    'In the near future, when I become the Governor of Orre, I shall appoint you as my official secretary. Let that be a motivation for you to constantly better your skills!',
+    [new GymBadgeRequirement(BadgeEnums.Elite_ColosseumLovrina)],
+    undefined, undefined, { displayName: 'Challenge Snattle' }
+);
+GymList['Cipher Admin Gorigan'] = new Gym (
+    'Cipher Admin Gorigan',
+    'Cipher Admin Gorigan',
+    [
+        new GymPokemon('Salamence', 37503887, 100),
+        new GymPokemon('Granbull', 37503887, 100),
+        new GymPokemon('Arcanine', 37503887, 100),
+        new GymPokemon('Tauros', 37503887, 100),
+        new GymPokemon('Hitmontop', 37503887, 100),
+        new GymPokemon('Gyarados', 37503887, 100),
+    ],
+    BadgeEnums.Elite_ColosseumGorigan,
+    85000,
+    'You\'re some kind of special! You\'re worthy of sharing my camaraderie as a friend.',
+    [new GymBadgeRequirement(BadgeEnums.Elite_ColosseumSnattle)],
+    undefined, undefined, { displayName: 'Challenge Gorigan' }
+);
+GymList['Cipher Admin Ardos'] = new Gym (
+    'Cipher Admin Ardos',
+    'Cipher Admin Ardos',
+    [
+        new GymPokemon('Sceptile', 41254276, 100),
+        new GymPokemon('Charizard', 41254276, 100),
+        new GymPokemon('Gengar', 41254276, 100),
+        new GymPokemon('Aerodactyl', 41254276, 100),
+        new GymPokemon('Tauros', 41254276, 100),
+        new GymPokemon('Starmie', 41254276, 100),
+    ],
+    BadgeEnums.Elite_ColosseumArdos,
+    100000,
+    'In all of Orre, I\'ve never seen a Pokémon Trainer of your caliber. You appear to be the biggest threat to Cipher. To make sure my underlings watch you with caution, I give you the title “Cipher\'s Biggest Enemy.”',
+    [new GymBadgeRequirement(BadgeEnums.Elite_ColosseumGorigan)],
+    undefined, undefined, { displayName: 'Challenge Ardos' }
+);
+GymList['Cipher Admin Eldes'] = new Gym (
+    'Cipher Admin Eldes',
+    'Cipher Admin Eldes',
+    [
+        new GymPokemon('Latios', 45379704, 100),
+        new GymPokemon('Latias', 45379704, 100),
+        new GymPokemon('Gengar', 45379704, 100),
+        new GymPokemon('Metagross', 45379704, 100),
+        new GymPokemon('Snorlax', 45379704, 100),
+        new GymPokemon('Tauros', 45379704, 100),
+    ],
+    BadgeEnums.Elite_ColosseumEldes,
+    128000,
+    'I\'m satisfied that I was able to battle to my heart\'s content. I would like to confer on you the title “Eldes\'s Top Rival.”',
+    [new GymBadgeRequirement(BadgeEnums.Elite_ColosseumArdos)],
+    undefined, undefined, { displayName: 'Challenge Eldes' }
+);
 //Sinnoh Gyms
 GymList['Oreburgh City'] = new Gym(
     'Roark',
@@ -704,7 +881,7 @@ GymList['Oreburgh City'] = new Gym(
     'This is embarrassing... I went and lost to a Trainer who didn\'t have a single Gym Badge... But that\'s tough. You were strong, and I was weak. That\'s all there is. According to Pokémon League rules, I have to give you our Gym Badge since you\'ve beaten me, the Leader. Heres your official Pokémon League Coal Badge.',
     [new GymBadgeRequirement(BadgeEnums.Elite_HoennChampion)],
     () => {
-        App.game.quests.getQuestLine('A New World').beginQuest();
+        App.game.quests.getQuestLine('A New World').beginQuest(0, undefined, true);
     }
 );
 GymList['Eterna City'] = new Gym(
@@ -884,14 +1061,13 @@ GymList['Champion Cynthia'] = new Gym(
 );
 
 //Unova Gyms
-//TODO: Balancing of gym Pokemon HP & rewards.
 GymList['Aspertia City'] = new Gym(
     'Cheren',
     'Aspertia City',
     [
-        new GymPokemon('Patrat', 3458300, 58),
-        new GymPokemon('Pidove', 3462000, 58),
-        new GymPokemon('Lillipup', 3464000, 58),
+        new GymPokemon('Patrat', 3458300, 12),
+        new GymPokemon('Pidove', 3462000, 12),
+        new GymPokemon('Lillipup', 3464000, 14),
     ],
     BadgeEnums.Basic,
     500,
@@ -902,26 +1078,26 @@ GymList['Virbank City'] = new Gym(
     'Roxie',
     'Virbank City',
     [
-        new GymPokemon('Koffing', 3658300, 58),
-        new GymPokemon('Grimer', 3662000, 58),
-        new GymPokemon('Whirlipede', 3664000, 58),
+        new GymPokemon('Koffing', 3658300, 17),
+        new GymPokemon('Grimer', 3662000, 17),
+        new GymPokemon('Whirlipede', 3664000, 19),
     ],
     BadgeEnums.Toxic,
     800,
     'Sigh! What are you doing losing, Roxie?! Well…I guess that means you\'re strong! This stinks, but I gave it everything I had, and I feel revitalized and refreshed now! Here! Proof that you beat me!',
     [new GymBadgeRequirement(BadgeEnums.Basic)],
     () => {
-        App.game.quests.getQuestLine('Quest for the DNA Splicers').beginQuest();
+        App.game.quests.getQuestLine('Hollow Truth and Ideals').beginQuest(0, undefined, true);
     }
 );
 GymList['Castelia City'] = new Gym(
     'Burgh',
     'Castelia City',
     [
-        new GymPokemon('Dwebble', 3858300, 58),
-        new GymPokemon('Shelmet', 3862000, 58),
-        new GymPokemon('Karrablast', 3964000, 58),
-        new GymPokemon('Leavanny', 4064000, 58),
+        new GymPokemon('Dwebble', 3858300, 24),
+        new GymPokemon('Shelmet', 3862000, 24),
+        new GymPokemon('Karrablast', 3964000, 24),
+        new GymPokemon('Leavanny', 4064000, 26),
     ],
     BadgeEnums.Insect,
     1500,
@@ -932,10 +1108,10 @@ GymList['Nimbasa City'] = new Gym(
     'Elesa',
     'Nimbasa City',
     [
-        new GymPokemon('Emolga', 4258300, 58),
-        new GymPokemon('Flaaffy', 4262000, 58),
-        new GymPokemon('Joltik', 4464000, 58),
-        new GymPokemon('Zebstrika', 4464000, 58),
+        new GymPokemon('Emolga', 4258300, 30),
+        new GymPokemon('Flaaffy', 4262000, 30),
+        new GymPokemon('Joltik', 4464000, 30),
+        new GymPokemon('Zebstrika', 4464000, 32),
     ],
     BadgeEnums.Bolt,
     2600,
@@ -946,10 +1122,10 @@ GymList['Driftveil City'] = new Gym(
     'Clay',
     'Driftveil City',
     [
-        new GymPokemon('Krokorok', 4658300, 58),
-        new GymPokemon('Sandslash', 4662000, 58),
-        new GymPokemon('Onix', 4864000, 58),
-        new GymPokemon('Excadrill', 5064000, 58),
+        new GymPokemon('Krokorok', 4658300, 34),
+        new GymPokemon('Sandslash', 4662000, 34),
+        new GymPokemon('Onix', 4864000, 34),
+        new GymPokemon('Excadrill', 5064000, 36),
     ],
     BadgeEnums.Quake,
     4800,
@@ -960,10 +1136,10 @@ GymList['Mistralton City'] = new Gym(
     'Skyla',
     'Mistralton City',
     [
-        new GymPokemon('Swoobat', 5458300, 58),
-        new GymPokemon('Skarmory', 6062000, 58),
-        new GymPokemon('Sigilyph', 5664000, 58),
-        new GymPokemon('Swanna', 5864000, 58),
+        new GymPokemon('Swoobat', 5458300, 40),
+        new GymPokemon('Skarmory', 6062000, 40),
+        new GymPokemon('Sigilyph', 5664000, 40),
+        new GymPokemon('Swanna', 5864000, 42),
     ],
     BadgeEnums.Jet,
     7600,
@@ -974,10 +1150,10 @@ GymList['Opelucid City'] = new Gym(
     'Drayden',
     'Opelucid City',
     [
-        new GymPokemon('Druddigon', 6558300, 58),
-        new GymPokemon('Flygon', 6662000, 58),
-        new GymPokemon('Altaria', 6464000, 58),
-        new GymPokemon('Haxorus', 6964000, 58),
+        new GymPokemon('Druddigon', 6558300, 50),
+        new GymPokemon('Flygon', 6662000, 50),
+        new GymPokemon('Altaria', 6464000, 50),
+        new GymPokemon('Haxorus', 6964000, 52),
     ],
     BadgeEnums.Legend,
     14000,
@@ -988,10 +1164,10 @@ GymList['Humilau City'] = new Gym(
     'Marlon',
     'Humilau City',
     [
-        new GymPokemon('Wailord', 7458300, 58),
-        new GymPokemon('Mantine', 7262000, 58),
-        new GymPokemon('Carracosta', 7064000, 58),
-        new GymPokemon('Jellicent', 7464000, 58),
+        new GymPokemon('Wailord', 7458300, 53),
+        new GymPokemon('Mantine', 7262000, 53),
+        new GymPokemon('Carracosta', 7064000, 53),
+        new GymPokemon('Jellicent', 7464000, 55),
     ],
     BadgeEnums.Wave,
     27000,
@@ -1000,7 +1176,6 @@ GymList['Humilau City'] = new Gym(
 );
 
 //Unova Elite 4
-//TODO: Balancing of elite Pokemon HP & rewards.
 GymList['Elite Shauntal'] = new Gym(
     'Shauntal',
     'Elite Shauntal',
@@ -1088,7 +1263,6 @@ GymList['Champion Iris'] = new Gym(
 );
 
 //Kalos Gyms
-//TODO: Balancing of gym Pokemon HP & rewards.
 GymList['Santalune City'] = new Gym(
     'Viola',
     'Santalune City',
@@ -1150,7 +1324,7 @@ GymList['Lumiose City'] = new Gym(
     BadgeEnums.Voltage,
     9000,
     'Oh, Bonnie... When will you learn there\'s no shame in losing? I\'m glad whenever I get to learn something new thanks to strong challengers like you here.',
-    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Kalos Power Plant'))]
+    [new QuestLineStepCompletedRequirement('A Beautiful World', 11)]
 );
 GymList['Laverre City'] = new Gym(
     'Valerie',
@@ -1192,7 +1366,6 @@ GymList['Snowbelle City'] = new Gym(
     [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Pokémon Village'))]
 );
 //Kalos Elite 4
-//TODO: Balancing of elite Pokemon HP & rewards.
 GymList['Elite Malva'] = new Gym(
     'Malva',
     'Elite Malva',
@@ -1255,12 +1428,12 @@ GymList['Champion Diantha'] = new Gym(
     'Diantha',
     'Champion Diantha',
     [
-        new GymPokemon('Hawlucha', 35749385, 64),
-        new GymPokemon('Tyrantrum', 36923915, 65),
-        new GymPokemon('Aurorus', 36923915, 65),
-        new GymPokemon('Gourgeist (Average)', 37221415, 65),
-        new GymPokemon('Goodra', 36991150, 66),
-        new GymPokemon('Mega Gardevoir', 37526650, 68),
+        new GymPokemon('Hawlucha', 40365050, 64),
+        new GymPokemon('Tyrantrum', 41691225, 65),
+        new GymPokemon('Aurorus', 41691225, 65),
+        new GymPokemon('Gourgeist (Average)', 41767141, 65),
+        new GymPokemon('Goodra', 42027136, 66),
+        new GymPokemon('Mega Gardevoir', 42371780, 68),
     ],
     BadgeEnums.Elite_KalosChampion,
     128000,
@@ -1276,7 +1449,6 @@ GymList['Champion Diantha'] = new Gym(
 );
 
 //Alola Gyms
-//TODO: Balancing of gym Pokemon HP & rewards.
 GymList['Iki Town'] = new Gym(
     'Hala',
     'Iki Town',
@@ -1285,268 +1457,126 @@ GymList['Iki Town'] = new Gym(
         new GymPokemon('Makuhita', 62058739, 15),
         new GymPokemon('Crabrawler', 63069612, 16),
     ],
-    BadgeEnums.FightiniumZ,
-    128000,
-    'The results come as no surprise to me. What a fine Trainer...and what fine Pokémon, too!',
-    [new TemporaryBattleRequirement('Hau 3')],
-    undefined, undefined, 'Hala\'s Grand Trial'
+    BadgeEnums.Melemele_Stamp,
+    16000,
+    'The results come as no surprise to me. What a fine Trainer...and what fine Pokémon, too! Accept this Z-Crystal! It allows Trainers to share their power with their partner Pokémon!</br><img width="100" src="assets/images/items/zCrystal/Fightinium Z.svg"/></br>With this victory... you have cleared all of the trials of Melemele Island, the first of Alola\'s islands! The Melemele stamp is proof of your accomplishments.',
+    [new MultiRequirement([new QuestLineStepCompletedRequirement('Welcome to Paradise, Cousin!', 10), new TemporaryBattleRequirement('Hau 3')])],
+    undefined, undefined, { displayName: 'Hala\'s Grand Trial' }
 );
 GymList['Konikoni City'] = new Gym(
     'Olivia',
     'Konikoni City',
     [
-        new GymPokemon('Anorith', 66147743, 27),
-        new GymPokemon('Lileep', 66147743, 27),
-        new GymPokemon('Lycanroc (Midnight)', 67478674, 28),
+        new GymPokemon('Anorith', 81530244, 27),
+        new GymPokemon('Lileep', 81530244, 27),
+        new GymPokemon('Lycanroc (Midnight)', 83170680, 28),
     ],
-    BadgeEnums.RockiumZ,
-    128000,
-    'How lovely.',
-    [new TemporaryBattleRequirement('Plumeria 1')],
-    () => {
-        App.game.quests.getQuestLine('Eater of Light').beginQuest();
-    },
-    undefined, 'Olivia\'s Grand Trial'
+    BadgeEnums.Akala_Stamp,
+    30000,
+    'How lovely. Diamonds only sparkle after coal is pushed to its absolute limit. Here. The Rock-type Z-Crystal... The Rockium Z is all yours!</br><img width="100" src="assets/images/items/zCrystal/Rockium Z.svg"/></br>I think your journey will hold many surprises. And I hope it holds many joys.',
+    [new QuestLineStepCompletedRequirement('Symbiotic Relations', 8)],
+    undefined, undefined, { displayName: 'Olivia\'s Grand Trial' }
 );
 GymList['Malie City'] = new Gym(
     'Nanu',
     'Malie City',
     [
-        new GymPokemon('Sableye', 70650480, 43),
-        new GymPokemon('Krokorok', 70650480, 43),
-        new GymPokemon('Alolan Persian', 71735104, 44),
+        new GymPokemon('Sableye', 101710296, 43),
+        new GymPokemon('Krokorok', 101710296, 43),
+        new GymPokemon('Alolan Persian', 103271750, 44),
     ],
-    BadgeEnums.DarkiniumZ,
-    128000,
-    'Hmph...',
-    [new TemporaryBattleRequirement('Gladion 2')], undefined, undefined, 'Nanu\'s Grand Trial'
+    BadgeEnums.Ula_Ula_Stamp,
+    52000,
+    'Hmph... heh. Let me fix your team up for you. Here. This is yours.</br><img width="100" src="assets/images/items/zCrystal/Darkinium Z.svg"/></br>There. Congratulations or whatever. You\'ve officially finished your Ula\'ula trials. You\'ve got somewhere else to be, don\'t you? Try not to destroy the whole place.',
+    [new TemporaryBattleRequirement('Gladion 2')],
+    undefined, undefined, { displayName: 'Nanu\'s Grand Trial' }
 );
 GymList['Exeggutor Island'] = new Gym(
     'Hapu',
     'Exeggutor Island',
     [
-        new GymPokemon('Golurk', 76658268, 53),
-        new GymPokemon('Gastrodon (East)', 76658268, 53),
-        new GymPokemon('Flygon', 76658268, 53),
-        new GymPokemon('Mudsdale', 77747374, 54),
+        new GymPokemon('Alolan Dugtrio', 85759429, 47, new QuestLineStepCompletedRequirement('Emissary of Light', 4, GameConstants.AchievementOption.less)),
+        new GymPokemon('Gastrodon (East)', 85759429, 47, new QuestLineStepCompletedRequirement('Emissary of Light', 4, GameConstants.AchievementOption.less)),
+        new GymPokemon('Flygon', 85759429, 47, new QuestLineStepCompletedRequirement('Emissary of Light', 4, GameConstants.AchievementOption.less)),
+        new GymPokemon('Mudsdale', 86977838, 48, new QuestLineStepCompletedRequirement('Emissary of Light', 4, GameConstants.AchievementOption.less)),
+        new GymPokemon('Golurk', 91233435, 53, new QuestLineStepCompletedRequirement('Emissary of Light', 4)),
+        new GymPokemon('Gastrodon (East)', 91233435, 53, new QuestLineStepCompletedRequirement('Emissary of Light', 4)),
+        new GymPokemon('Flygon', 91233435, 53, new QuestLineStepCompletedRequirement('Emissary of Light', 4)),
+        new GymPokemon('Mudsdale', 92529615, 54, new QuestLineStepCompletedRequirement('Emissary of Light', 4)),
     ],
-    BadgeEnums.GroundiumZ,
-    128000,
-    'You have succeeded in your final grand trial!',
-    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Mina\'s Houseboat'))],
-    undefined, undefined, 'Hapu\'s Grand Trial'
-);
-//trials
-GymList['Ilima\'s Trial'] = new Gym(
-    'Ilima',
-    'Verdant Cavern',
-    [
-        new GymPokemon('Gumshoos', 2458300, 51),
-        new GymPokemon('Smeargle', 2462000, 51),
-        new GymPokemon('Komala', 2462000, 51),
-    ],
-    BadgeEnums.NormaliumZ,
-    128000,
-    'You have received the Normalium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Lana\'s Trial'] = new Gym(
-    'Lana',
-    'Brooklet Hill',
-    [
-        new GymPokemon('Lanturn', 2458300, 51),
-        new GymPokemon('Cloyster', 2462000, 51),
-        new GymPokemon('Araquanid', 2462000, 51),
-    ],
-    BadgeEnums.WateriumZ,
-    128000,
-    'You have received the Waterium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Kiawe\'s Trial'] = new Gym(
-    'Kiawe',
-    'Wela Volcano Park',
-    [
-        new GymPokemon('Arcanine', 2458300, 51),
-        new GymPokemon('Talonflame', 2462000, 51),
-        new GymPokemon('Alolan Marowak', 2462000, 51),
-    ],
-    BadgeEnums.FiriumZ,
-    128000,
-    'You have received the Firium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Mallow\'s Trial'] = new Gym(
-    'Mallow',
-    'Lush Jungle',
-    [
-        new GymPokemon('Trevenant', 2458300, 51),
-        new GymPokemon('Shiinotic', 2462000, 51),
-        new GymPokemon('Tsareena', 2462000, 51),
-    ],
-    BadgeEnums.GrassiumZ,
-    128000,
-    'You have received the Grassium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Sophocles\' Trial'] = new Gym(
-    'Sophocles',
-    'Hokulani Observatory',
-    [
-        new GymPokemon('Togedemaru', 2458300, 51),
-        new GymPokemon('Magnezone', 2462000, 51),
-        new GymPokemon('Alolan Golem', 2462000, 51),
-    ],
-    BadgeEnums.ElectriumZ,
-    128000,
-    'You have received the Electrium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Acerola\'s Trial'] = new Gym(
-    'Acerola',
-    'Thrifty Megamart',
-    [
-        new GymPokemon('Haunter', 2458300, 51),
-        new GymPokemon('Gengar', 2462000, 51),
-        new GymPokemon('Mimikyu', 2462000, 51),
-    ],
-    BadgeEnums.GhostiumZ,
-    128000,
-    'You have received the Ghostium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Vast Poni Canyon Trial'] = new Gym(
-    'Totem Kommo-o',
-    'Vast Poni Canyon',
-    [
-        new GymPokemon('Jangmo-o', 2458300, 51),
-        new GymPokemon('Hakamo-o', 2462000, 51),
-        new GymPokemon('Kommo-o', 2462000, 51),
-    ],
-    BadgeEnums.DragoniumZ,
-    128000,
-    'You have received the Dragonium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
-);
-GymList['Mina\'s Trial'] = new Gym(
-    'Mina',
-    'Mina\'s Houseboat',
-    [
-        new GymPokemon('Pelipper', 2458300, 51),
-        new GymPokemon('Chansey', 2462000, 51),
-        new GymPokemon('Ribombee', 2462000, 51),
-    ],
-    BadgeEnums.FairiumZ,
-    128000,
-    'You have received the Fairium-Z!',
-    undefined,
-    undefined,
-    {
-        quest: false,
-        achievement: false,
-    }
+    BadgeEnums.Poni_Stamp,
+    64000,
+    'You have succeeded in your final grand trial! That was enjoyable. Looks like I cannot beat you even when I am not holding back... Take your Ground-type Z-Crystal then... This Groundium Z is yours!</br><img width="100" src="assets/images/items/zCrystal/Groundium Z.svg"/></br>Then go on with you two! Head straight through here and find the altar!',
+    [new QuestLineCompletedRequirement('Emissary of Light')],
+    undefined, undefined, { displayName: 'Hapu\'s Grand Trial' }
 );
 
 //Alola Elite 4
-//TODO: Balancing of elite Pokemon HP & rewards.
+// modified from base HP, keep them roughly the same difficulty
+// regular mons base HP: 91879987
+// ace pokemon base HP: 92856372
 GymList['Elite Molayne'] = new Gym(
     'Molayne',
     'Elite Molayne',
     [
-        new GymPokemon('Klefki', 85547357, 56),
-        new GymPokemon('Bisharp', 85547357, 56),
-        new GymPokemon('Magnezone', 85547357, 56),
-        new GymPokemon('Metagross', 85547357, 56),
-        new GymPokemon('Alolan Dugtrio', 86456446, 57),
+        new GymPokemon('Klefki', 78883047, 56),
+        new GymPokemon('Bisharp', 84369882, 56),
+        new GymPokemon('Magnezone', 82982134, 56),
+        new GymPokemon('Metagross', 84733765, 56),
+        new GymPokemon('Alolan Dugtrio', 95774052, 57),
     ],
     BadgeEnums.Elite_Molayne,
-    64000,
+    100000,
     'That Kukui... He certainly found an interesting Trainer for me to face!',
-    [new GymBadgeRequirement(BadgeEnums.GroundiumZ)]
+    [new GymBadgeRequirement(BadgeEnums.Poni_Stamp)]
 );
 GymList['Elite Olivia'] = new Gym(
     'Olivia',
     'Elite Olivia',
     [
-        new GymPokemon('Armaldo', 85547357, 56),
-        new GymPokemon('Cradily', 85547357, 56),
-        new GymPokemon('Gigalith', 85547357, 56),
-        new GymPokemon('Probopass', 85547357, 56),
-        new GymPokemon('Lycanroc (Midnight)', 86456446, 57),
+        new GymPokemon('Armaldo', 81025320, 56),
+        new GymPokemon('Cradily', 74381821, 56),
+        new GymPokemon('Gigalith', 140708180, 56),
+        new GymPokemon('Probopass', 85174188, 56),
+        new GymPokemon('Lycanroc (Midnight)', 150439372, 57),
     ],
     BadgeEnums.Elite_Olivia,
-    64000,
+    100000,
     'I don\'t see the same look in your eyes that I saw when we first met on Akala Island. Have you had some experiences that you\'ll carry with you in your heart forever? Well, it\'s time for you to move on.',
-    [new GymBadgeRequirement(BadgeEnums.GroundiumZ)]
+    [new GymBadgeRequirement(BadgeEnums.Poni_Stamp)]
 );
 GymList['Elite Acerola'] = new Gym(
     'Acerola',
     'Elite Acerola',
     [
-        new GymPokemon('Banette', 85547357, 56),
-        new GymPokemon('Drifblim', 85547357, 56),
-        new GymPokemon('Dhelmise', 85547357, 56),
-        new GymPokemon('Froslass', 85547357, 56),
-        new GymPokemon('Palossand', 86456446, 57),
+        new GymPokemon('Banette', 94589428, 56),
+        new GymPokemon('Drifblim', 87179189, 56),
+        new GymPokemon('Dhelmise', 91179189, 56),
+        new GymPokemon('Froslass', 91691988, 56),
+        new GymPokemon('Palossand', 103277813, 57),
     ],
     BadgeEnums.Elite_Acerola,
-    64000,
+    100000,
     'I\'m...I\'m speechless! You\'ve done me in!',
-    [new GymBadgeRequirement(BadgeEnums.GroundiumZ)]
+    [new GymBadgeRequirement(BadgeEnums.Poni_Stamp)]
 );
 GymList['Elite Kahili'] = new Gym(
     'Kahili',
     'Elite Kahili',
     [
-        new GymPokemon('Braviary', 85547357, 56),
-        new GymPokemon('Hawlucha', 85547357, 56),
-        new GymPokemon('Oricorio (Baile)', 85547357, 56),
-        new GymPokemon('Mandibuzz', 85547357, 56),
-        new GymPokemon('Toucannon', 86456446, 57),
+        new GymPokemon('Braviary', 86420587, 56),
+        new GymPokemon('Hawlucha', 109446185, 56),
+        new GymPokemon('Oricorio (Baile)', 103127826, 56),
+        new GymPokemon('Mandibuzz', 89123587, 56),
+        new GymPokemon('Toucannon', 91392090, 57),
     ],
     BadgeEnums.Elite_Kahili,
-    64000,
+    100000,
     'It\'s frustrating to me as a member of the Elite Four, but it seems your strength is the real deal.',
-    [new GymBadgeRequirement(BadgeEnums.GroundiumZ)]
+    [new GymBadgeRequirement(BadgeEnums.Poni_Stamp)]
 );
 
 // Alola Champion
-// TODO: Balancing - Set HP
 GymList['Champion Hau'] = new Gym(
     'Hau',
     'Champion Hau',
@@ -1562,8 +1592,8 @@ GymList['Champion Hau'] = new Gym(
         new GymPokemon('Leafeon', 89636471, 58, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Water)),
         new GymPokemon('Incineroar', 96725389, 60, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Water)),
     ],
-    BadgeEnums.Elite_AlolaChampion,
-    100000,
+    BadgeEnums.Champion_Stamp,
+    150000,
     'We\'re gonna keep moving forward, by staying at full power all the time!',
     [
         new GymBadgeRequirement(BadgeEnums.Elite_Molayne),
@@ -1577,103 +1607,216 @@ GymList['Champion Hau'] = new Gym(
 
 // Magikarp Jump Gyms
 GymList['Friend League'] = new Gym(
-    'Karson',
+    'Karson', // red cap
     'Friend League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp', 472500, 20)],
     BadgeEnums.Friend_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 31)]
+    10000,
+    'Your Karp is really Magic!',
+    [new RouteKillRequirement(10, GameConstants.Region.alola, 31)],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    { imageName: 'Jump Champ Red' }
 );
 
 GymList['Quick League'] = new Gym(
-    'Koichiro',
+    'Koichiro', // blue cap
     'Quick League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Skelly', 945000, 20)],
     BadgeEnums.Quick_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 32)]
+    10500,
+    'Looks like I flailed...',
+    [new TemporaryBattleRequirement('Magikarp Jump Koylee')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    { imageName: 'Jump Champ Blue' }
 );
 
 GymList['Heavy League'] = new Gym(
-    'Kareign',
+    'Kareign', // green cap
     'Heavy League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Orange Two-Tone', 2362500, 20)],
     BadgeEnums.Heavy_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 33)]
+    11000,
+    'Karpe Diem',
+    [new TemporaryBattleRequirement('Magikarp Jump Karpen')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    {
+        displayName: 'Kareign\'s Heavy League Gym',
+        imageName: 'Jump Champ Green',
+    }
 );
 
 GymList['Great League'] = new Gym(
-    'Karbuck',
+    'Karbuck', // blue cap
     'Great League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp', 3780000, 20)],
     BadgeEnums.Great_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 34)]
+    11500,
+    'Guess ya got me. Hook, line and sinker!',
+    [new TemporaryBattleRequirement('Magikarp Jump Karpress')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    { imageName: 'Jump Champ Blue' }
 );
 
 GymList['Fast League'] = new Gym(
-    'Kareign 2',
+    'Kareign 2', // green cap
     'Fast League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Pink Dapples', 7087500, 20)],
     BadgeEnums.Fast_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 35)]
+    12000,
+    'This life is not for me... I will become a Karpenter now...',
+    [new TemporaryBattleRequirement('Magikarp Jump Karson')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    {
+        displayName: 'Kareign\'s Fast League Gym',
+        imageName: 'Jump Champ Green',
+    }
 );
 
 GymList['Luxury League'] = new Gym(
-    'Jump Champ',
+    'Jump Champ', // red cap
     'Luxury League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Pink Orca', 9450000, 20)],
     BadgeEnums.Luxury_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 36)]
+    12500,
+    'Just wait \'til my Magikarp evolves and you will all see how great I am! <i>Cries</i>',
+    [new TemporaryBattleRequirement('Magikarp Jump Karbuck')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    {
+        displayName: 'Jump Champ\'s Luxury League Gym',
+        imageName: 'Jump Champ Red',
+    }
 );
 
 GymList['Heal League'] = new Gym(
-    'Karami',
+    'Karami', // blue cap
     'Heal League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Purple Bubbles', 14175000, 20)],
     BadgeEnums.Heal_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 37)]
+    12500,
+    'I\'m getting more old than my rod...',
+    [new TemporaryBattleRequirement('Magikarp Jump Karpella 2')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    { imageName: 'Jump Champ Blue' }
 );
 
 GymList['Ultra League'] = new Gym(
-    'Jump Champ 2',
+    'Jump Champ 2', // red cap
     'Ultra League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Brown Tiger', 18900000, 20)],
     BadgeEnums.Ultra_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 38)]
+    12500,
+    'I knew I smelled something fishy...',
+    [new TemporaryBattleRequirement('Magikarp Jump Koylee 2')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    {
+        displayName: 'Jump Champ\'s Ultra League Gym',
+        imageName: 'Jump Champ Red',
+    }
 );
 
 GymList['E4 League'] = new Gym(
-    'Jump Champ 3',
+    'Jump Champ 3', // red cap
     'E4 League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp Orange Forehead', 28350000, 20)],
     BadgeEnums.E4_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 39)]
+    12500,
+    'That jump really splashed!',
+    [new TemporaryBattleRequirement('Magikarp Jump Karpella 3')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    },
+    undefined,
+    {
+        displayName: 'Jump Champ\'s Elite League Gym',
+        imageName: 'Jump Champ Red',
+    }
 );
 
 GymList['Master League'] = new Gym(
     'Magikarp',
     'Master League',
-    [new GymPokemon('Magikarp', 1, 20)],
+    [new GymPokemon('Magikarp', 37800000, 20)],
     BadgeEnums.Master_League,
-    0, //TODO
-    'TODO',
-    [new RouteKillRequirement(10, GameConstants.Region.alola, 40)]
+    13000,
+    'Mayor Karp will be proud of you!',
+    [new TemporaryBattleRequirement('Magikarp Jump Tykarp 2')],
+    () => {
+        Notifier.notify({
+            message: 'You were awarded a Magikarp Biscuit!',
+            type: NotificationConstants.NotificationOption.success,
+            image: ItemList.Magikarp_Biscuit.image,
+        });
+        player.gainItem('Magikarp_Biscuit', 1);
+    }
 );
 
 //Galar Leaders
@@ -1681,8 +1824,8 @@ GymList.Turffield = new Gym(
     'Milo',
     'Turffield',
     [
-        new GymPokemon('Gossifleur', 81538851, 19),
-        new GymPokemon('Eldegoss', 90598724, 20),
+        new GymPokemon('Gossifleur', 110892836, 19),
+        new GymPokemon('Eldegoss', 123214264, 20),
     ],
     BadgeEnums.Galar_Grass,
     40000,
@@ -1693,9 +1836,9 @@ GymList.Hulbury = new Gym(
     'Nessa',
     'Hulbury',
     [
-        new GymPokemon('Goldeen', 87532510, 22),
-        new GymPokemon('Arrokuda', 87532510, 23),
-        new GymPokemon('Gigantamax Drednaw', 90185011, 24),
+        new GymPokemon('Goldeen', 119044213, 22),
+        new GymPokemon('Arrokuda', 119044213, 23),
+        new GymPokemon('Gigantamax Drednaw', 122651613, 24),
     ],
     BadgeEnums.Galar_Water,
     60000,
@@ -1706,9 +1849,9 @@ GymList.Motostoke = new Gym(
     'Kabu',
     'Motostoke',
     [
-        new GymPokemon('Ninetales', 91921207, 25),
-        new GymPokemon('Arcanine', 91921207, 25),
-        new GymPokemon('Gigantamax Centiskorch', 97666283, 27),
+        new GymPokemon('Ninetales', 125012841, 25),
+        new GymPokemon('Arcanine', 125012841, 25),
+        new GymPokemon('Gigantamax Centiskorch', 132826144, 27),
     ],
     BadgeEnums.Galar_Fire,
     60000,
@@ -1719,10 +1862,10 @@ GymList['Stow-on-Side1'] = new Gym(
     'Bea',
     'Stow-on-Side1',
     [
-        new GymPokemon('Hitmontop', 96582649, 34),
-        new GymPokemon('Pangoro', 96582649, 34),
-        new GymPokemon('Sirfetch\'d', 96582649, 35),
-        new GymPokemon('Gigantamax Machamp', 104466958, 36),
+        new GymPokemon('Hitmontop', 131352402, 34),
+        new GymPokemon('Pangoro', 131352402, 34),
+        new GymPokemon('Sirfetch\'d', 131352402, 35),
+        new GymPokemon('Gigantamax Machamp', 142075062, 36),
     ],
     BadgeEnums.Galar_Fighting,
     80000,
@@ -1731,18 +1874,18 @@ GymList['Stow-on-Side1'] = new Gym(
     // Starts Galar story quest if both Stow-on-Side gyms are defeated.
     () => {
         if (App.game.badgeCase.hasBadge(BadgeEnums.Galar_Ghost)) {
-            App.game.quests.getQuestLine('The Darkest Day').beginQuest();
+            App.game.quests.getQuestLine('The Darkest Day').beginQuest(0, undefined, true);
         }
-    }, undefined, 'Bea\'s Stow-on-Side Gym'
+    }, undefined, { displayName: 'Bea\'s Stow-on-Side Gym' }
 );
 GymList['Stow-on-Side2'] = new Gym(
     'Allister',
     'Stow-on-Side2',
     [
-        new GymPokemon('Galarian Yamask', 96582649, 34),
-        new GymPokemon('Mimikyu', 96582649, 34),
-        new GymPokemon('Cursola', 96582649, 35),
-        new GymPokemon('Gigantamax Gengar', 104466958, 36),
+        new GymPokemon('Galarian Yamask', 131352402, 34),
+        new GymPokemon('Mimikyu', 131352402, 34),
+        new GymPokemon('Cursola', 131352402, 35),
+        new GymPokemon('Gigantamax Gengar', 142075062, 36),
     ],
     BadgeEnums.Galar_Ghost,
     80000,
@@ -1751,18 +1894,18 @@ GymList['Stow-on-Side2'] = new Gym(
     // Starts Galar story quest if both Stow-on-Side gyms are defeated.
     () => {
         if (App.game.badgeCase.hasBadge(BadgeEnums.Galar_Fighting)) {
-            App.game.quests.getQuestLine('The Darkest Day').beginQuest();
+            App.game.quests.getQuestLine('The Darkest Day').beginQuest(0, undefined, true);
         }
-    }, undefined, 'Allister\'s Stow-on-Side Gym'
+    }, undefined, { displayName: 'Allister\'s Stow-on-Side Gym' }
 );
 GymList.Ballonlea = new Gym(
     'Opal',
     'Ballonlea',
     [
-        new GymPokemon('Galarian Weezing', 99999999, 36),
-        new GymPokemon('Mawile', 99999999, 36),
-        new GymPokemon('Togekiss', 99999999, 37),
-        new GymPokemon('Gigantamax Alcremie', 108160234, 38),
+        new GymPokemon('Galarian Weezing', 135999999, 36),
+        new GymPokemon('Mawile', 135999999, 36),
+        new GymPokemon('Togekiss', 135999999, 37),
+        new GymPokemon('Gigantamax Alcremie', 147097917, 38),
     ],
     BadgeEnums.Galar_Fairy,
     80000,
@@ -1773,41 +1916,41 @@ GymList.Circhester1 = new Gym(
     'Gordie',
     'Circhester1',
     [
-        new GymPokemon('Barbaracle', 103122110, 40),
-        new GymPokemon('Shuckle', 103122110, 40),
-        new GymPokemon('Stonjourner', 103122110, 41),
-        new GymPokemon('Gigantamax Coalossal', 111540241, 42),
+        new GymPokemon('Barbaracle', 140246069, 40),
+        new GymPokemon('Shuckle', 140246069, 40),
+        new GymPokemon('Stonjourner', 140246069, 41),
+        new GymPokemon('Gigantamax Coalossal', 151694727, 42),
     ],
     BadgeEnums.Galar_Rock,
     80000,
     'I just want to climb into a hole... Well, I guess it\'d be more like falling from here.',
     [new RouteKillRequirement(10, GameConstants.Region.galar, 26)],
-    undefined, undefined, 'Gordie\'s Circhester Gym'
+    undefined, undefined, { displayName: 'Gordie\'s Circhester Gym' }
 );
 GymList.Circhester2 = new Gym(
     'Melony',
     'Circhester2',
     [
-        new GymPokemon('Frosmoth', 103122110, 40),
-        new GymPokemon('Galarian Darmanitan', 103122110, 40),
-        new GymPokemon('Eiscue (Ice Face)', 103122110, 41, new WeatherRequirement([WeatherType.Clear, WeatherType.Overcast, WeatherType.Rain, WeatherType.Thunderstorm, WeatherType.Snow, WeatherType.Hail, WeatherType.Blizzard, WeatherType.Sandstorm, WeatherType.Fog, WeatherType.Windy])),
-        new GymPokemon('Eiscue (No Ice Face)', 103122110, 41, new WeatherRequirement([WeatherType.Sunny])),
-        new GymPokemon('Gigantamax Lapras', 111540241, 42),
+        new GymPokemon('Frosmoth', 140246069, 40),
+        new GymPokemon('Galarian Darmanitan', 140246069, 40),
+        new GymPokemon('Eiscue (Ice Face)', 140246069, 41, new WeatherRequirement([WeatherType.Clear, WeatherType.Overcast, WeatherType.Rain, WeatherType.Thunderstorm, WeatherType.Snow, WeatherType.Hail, WeatherType.Blizzard, WeatherType.Sandstorm, WeatherType.Fog, WeatherType.Windy])),
+        new GymPokemon('Eiscue (Noice Face)', 140246069, 41, new WeatherRequirement([WeatherType.Harsh_Sunlight])),
+        new GymPokemon('Gigantamax Lapras', 151694727, 42),
     ],
     BadgeEnums.Galar_Ice,
     80000,
     'I think you took breaking the ice a little too literally...',
     [new RouteKillRequirement(10, GameConstants.Region.galar, 26)],
-    undefined, undefined, 'Melony\'s Circhester Gym'
+    undefined, undefined, { displayName: 'Melony\'s Circhester Gym' }
 );
 GymList.Spikemuth = new Gym(
     'Piers',
     'Spikemuth',
     [
-        new GymPokemon('Scrafty', 107024027, 44),
-        new GymPokemon('Malamar', 107024027, 45),
-        new GymPokemon('Skuntank', 107024027, 45),
-        new GymPokemon('Obstagoon', 115760683, 46),
+        new GymPokemon('Scrafty', 145552675, 44),
+        new GymPokemon('Malamar', 145552675, 45),
+        new GymPokemon('Skuntank', 145552675, 45),
+        new GymPokemon('Obstagoon', 157434528, 46),
     ],
     BadgeEnums.Galar_Dark,
     96000,
@@ -1818,10 +1961,10 @@ GymList.Hammerlocke = new Gym(
     'Raihan',
     'Hammerlocke',
     [
-        new GymPokemon('Gigalith', 111232838, 46),
-        new GymPokemon('Flygon', 111232838, 47),
-        new GymPokemon('Sandaconda', 111232838, 46),
-        new GymPokemon('Gigantamax Duraludon', 120313069, 48),
+        new GymPokemon('Gigalith', 151276613, 46),
+        new GymPokemon('Flygon', 151276613, 47),
+        new GymPokemon('Sandaconda', 151276613, 46),
+        new GymPokemon('Gigantamax Duraludon', 163625773, 48),
     ],
     BadgeEnums.Galar_Dragon,
     128000,
@@ -1832,11 +1975,11 @@ GymList['Elite Trainer Marnie'] = new Gym(
     'Marnie',
     'Elite Trainer Marnie',
     [
-        new GymPokemon('Liepard', 117681650, 47),
-        new GymPokemon('Toxicroak', 117681650, 47),
-        new GymPokemon('Scrafty', 117681650, 47),
-        new GymPokemon('Morpeko', 121675557, 48),
-        new GymPokemon('Gigantamax Grimmsnarl', 126153272, 49),
+        new GymPokemon('Liepard', 160047044, 47),
+        new GymPokemon('Toxicroak', 160047044, 47),
+        new GymPokemon('Scrafty', 160047044, 47),
+        new GymPokemon('Morpeko', 165478757, 48),
+        new GymPokemon('Gigantamax Grimmsnarl', 171568449, 49),
     ],
     BadgeEnums.Elite_Marnie,
     150000,
@@ -1847,28 +1990,31 @@ GymList['Elite Gym Leader Bede'] = new Gym(
     'Bede',
     'Elite Gym Leader Bede',
     [
-        new GymPokemon('Mawile', 117681650, 51),
-        new GymPokemon('Sylveon', 117681650, 51),
-        new GymPokemon('Gardevoir', 117681650, 51),
-        new GymPokemon('Galarian Rapidash', 121675557, 52),
-        new GymPokemon('Gigantamax Hatterene', 126153272, 53),
+        new GymPokemon('Mawile', 160047044, 51),
+        new GymPokemon('Sylveon', 160047044, 51),
+        new GymPokemon('Gardevoir', 160047044, 51),
+        new GymPokemon('Galarian Rapidash', 165478757, 52),
+        new GymPokemon('Gigantamax Hatterene', 171568449, 53),
     ],
     BadgeEnums.Elite_Bede,
     150000,
     'I couldn\'t win, but at least I was able to show everyone how great Fairy types are.',
-    [new GymBadgeRequirement(BadgeEnums.Elite_Marnie)]
+    [new GymBadgeRequirement(BadgeEnums.Elite_Marnie)],
+    undefined,
+    undefined,
+    { imageName: 'Gym Leader Bede' }
 );
 GymList['Elite Trainer Hop'] = new Gym(
     'Hop',
     'Elite Trainer Hop',
     [
-        new GymPokemon('Dubwool', 127578161, 59),
-        new GymPokemon('Pincurchin', 124130462, 58),
-        new GymPokemon('Snorlax', 124130462, 58),
-        new GymPokemon('Corviknight', 131993475, 60),
-        new GymPokemon('Gigantamax Inteleon', 139216928, 59, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Grass)),
-        new GymPokemon('Gigantamax Rillaboom', 139216928, 59, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Fire)),
-        new GymPokemon('Gigantamax Cinderace', 139216928, 59, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Water)),
+        new GymPokemon('Dubwool', 173506298, 59),
+        new GymPokemon('Pincurchin', 168817428, 58),
+        new GymPokemon('Snorlax', 168817428, 58),
+        new GymPokemon('Corviknight', 179511126, 60),
+        new GymPokemon('Gigantamax Inteleon', 189335021, 59, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Grass)),
+        new GymPokemon('Gigantamax Rillaboom', 189335021, 59, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Fire)),
+        new GymPokemon('Gigantamax Cinderace', 189335021, 59, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Water)),
     ],
     BadgeEnums.Elite_Hop,
     200000,
@@ -1880,16 +2026,16 @@ GymList['Champion Leon'] = new Gym(
     'Leon',
     'Champion Leon',
     [
-        new GymPokemon('Aegislash (Shield)', 130579274, 62),
-        new GymPokemon('Dragapult', 130579274, 62),
-        new GymPokemon('Haxorus', 130579274, 63),
-        new GymPokemon('Seismitoad', 133481036, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Grass)),
-        new GymPokemon('Cinderace', 137833678, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Grass)),
-        new GymPokemon('Mr. Rime', 133481036, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Fire)),
-        new GymPokemon('Inteleon', 137833678, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Fire)),
-        new GymPokemon('Rhyperior', 133481036, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Water)),
-        new GymPokemon('Rillaboom', 137833678, 64, new StarterRequirement(GameConstants.Region.alola, GameConstants.Starter.Water)),
-        new GymPokemon('Gigantamax Charizard', 145088006, 65),
+        new GymPokemon('Aegislash (Shield)', 177587812, 62),
+        new GymPokemon('Dragapult', 177587812, 62),
+        new GymPokemon('Haxorus', 177587812, 63),
+        new GymPokemon('Seismitoad', 181534208, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Grass)),
+        new GymPokemon('Cinderace', 187453801, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Grass)),
+        new GymPokemon('Mr. Rime', 181534208, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Fire)),
+        new GymPokemon('Inteleon', 187453801, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Fire)),
+        new GymPokemon('Rhyperior', 181534208, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Water)),
+        new GymPokemon('Rillaboom', 187453801, 64, new StarterRequirement(GameConstants.Region.galar, GameConstants.Starter.Water)),
+        new GymPokemon('Gigantamax Charizard', 197319950, 65),
     ],
     BadgeEnums.Elite_GalarChampion,
     250000,
@@ -1904,11 +2050,11 @@ GymList['Elite Gym Leader Klara'] = new Gym(
     'Klara',
     'Elite Gym Leader Klara',
     [
-        new GymPokemon('Galarian Slowking', 144036193, 68),
-        new GymPokemon('Galarian Weezing', 144036193, 68),
-        new GymPokemon('Drapion', 144036193, 68),
-        new GymPokemon('Scolipede', 147068434, 69),
-        new GymPokemon('Galarian Slowbro', 151617045, 70),
+        new GymPokemon('Galarian Slowking', 281126897, 68),
+        new GymPokemon('Galarian Weezing', 281126897, 68),
+        new GymPokemon('Drapion', 281126897, 68),
+        new GymPokemon('Scolipede', 287045163, 69),
+        new GymPokemon('Galarian Slowbro', 295923049, 70),
     ],
     BadgeEnums.Elite_ArmorPoison,
     150000,
@@ -1919,11 +2065,11 @@ GymList['Elite Gym Leader Avery'] = new Gym(
     'Avery',
     'Elite Gym Leader Avery',
     [
-        new GymPokemon('Galarian Slowbro', 144036193, 68),
-        new GymPokemon('Swoobat', 144036193, 68),
-        new GymPokemon('Galarian Rapidash', 144036193, 68),
-        new GymPokemon('Alakazam', 147068434, 69),
-        new GymPokemon('Galarian Slowking', 151617045, 70),
+        new GymPokemon('Galarian Slowbro', 281126897, 68),
+        new GymPokemon('Swoobat', 281126897, 68),
+        new GymPokemon('Galarian Rapidash', 281126897, 68),
+        new GymPokemon('Alakazam', 287045163, 69),
+        new GymPokemon('Galarian Slowking', 295923049, 70),
     ],
     BadgeEnums.Elite_ArmorPsychic,
     150000,
@@ -1934,12 +2080,12 @@ GymList['Elite Dojo Matron Honey'] = new Gym(
     'Honey',
     'Elite Dojo Matron Honey',
     [
-        new GymPokemon('Galarian Darmanitan', 151617046, 73),
-        new GymPokemon('Gallade', 151617046, 74),
-        new GymPokemon('Salazzle', 154808984, 73),
-        new GymPokemon('Togekiss', 154808984, 75),
-        new GymPokemon('Gigantamax Venusaur', 159596891, 75),
-        new GymPokemon('Gigantamax Blastoise', 159596891, 75),
+        new GymPokemon('Galarian Darmanitan', 238066328, 73),
+        new GymPokemon('Gallade', 238066328, 74),
+        new GymPokemon('Salazzle', 243078251, 73),
+        new GymPokemon('Togekiss', 243078251, 75),
+        new GymPokemon('Gigantamax Venusaur', 250596135, 75),
+        new GymPokemon('Gigantamax Blastoise', 250596135, 75),
     ],
     BadgeEnums.Elite_ArmorMatron,
     250000,
@@ -1955,27 +2101,30 @@ GymList['Elite Dojo Master Mustard'] = new Gym(
     'Mustard',
     'Elite Dojo Master Mustard',
     [
-        new GymPokemon('Mienshao', 151617046, 73),
-        new GymPokemon('Luxray', 151617046, 73),
-        new GymPokemon('Lycanroc (Midday)', 154808984, 75),
-        new GymPokemon('Kommo-o', 154808984, 75),
-        new GymPokemon('Gigantamax Urshifu (Single Strike)', 159596891, 75),
-        new GymPokemon('Gigantamax Urshifu (Rapid Strike)', 159596891, 75),
+        new GymPokemon('Mienshao', 243689942, 73),
+        new GymPokemon('Luxray', 243689942, 73),
+        new GymPokemon('Lycanroc (Midday)', 248820300, 75),
+        new GymPokemon('Kommo-o', 248820300, 75),
+        new GymPokemon('Gigantamax Urshifu (Single Strike)', 256515729, 75),
+        new GymPokemon('Gigantamax Urshifu (Rapid Strike)', 256515729, 75),
     ],
     BadgeEnums.Elite_ArmorChampion,
     250000,
     'That strength of yours doesn\'t bend easily!',
-    [new GymBadgeRequirement(BadgeEnums.Elite_ArmorMatron)]
+    [new GymBadgeRequirement(BadgeEnums.Elite_ArmorMatron)],
+    undefined,
+    undefined,
+    { imageName: 'Mustard Elite' }
 );
 GymList['Elite Trainer Peony'] = new Gym(
     'Peony',
     'Elite Trainer Peony',
     [
-        new GymPokemon('Perrserker', 197029616, 74),
-        new GymPokemon('Bronzong', 192967150, 73),
-        new GymPokemon('Scizor', 192967150, 73),
-        new GymPokemon('Aggron', 197029616, 74),
-        new GymPokemon('Copperajah', 203123316, 74),
+        new GymPokemon('Perrserker', 305387462, 74),
+        new GymPokemon('Bronzong', 299090814, 73),
+        new GymPokemon('Scizor', 299090814, 73),
+        new GymPokemon('Aggron', 305387462, 74),
+        new GymPokemon('Copperajah', 314832436, 74),
     ],
     BadgeEnums.Elite_CrownChampion,
     250000,
@@ -1986,5 +2135,506 @@ GymList['Elite Trainer Peony'] = new Gym(
             new QuestLineCompletedRequirement('The Birds of the Dyna Tree'),
             new QuestLineCompletedRequirement('The Ancient Golems'),
         ]),
-    ]
+    ],
+    undefined,
+    undefined,
+    { imageName: 'Peony Elite' }
+);
+
+// Hisui Gyms
+
+GymList['Grandtree Arena'] = new Gym(
+    'Lord of the Woods: Kleavor',
+    'Grandtree Arena',
+    [new GymPokemon('Noble Kleavor', 76658268, 70)],
+    BadgeEnums.Noble_Kleavor,
+    128000,
+    'You defeated Lord Kleavor once again!',
+    [new DevelopmentRequirement()],
+    undefined, undefined, { displayName: 'Lord Kleavor', imageName: '../pokemon/900.01' }
+);
+GymList['Brava Arena'] = new Gym(
+    'Lady of the Ridge: Lilligant',
+    'Brava Arena',
+    [new GymPokemon('Noble Lilligant', 76658268, 70)],
+    BadgeEnums.Noble_Lilligant,
+    128000,
+    'You defeated Lady Lilligant once again!',
+    [new DevelopmentRequirement()],
+    undefined, undefined, { displayName: 'Lady Lilligant', imageName: '../pokemon/549.02' }
+);
+GymList['Molten Arena'] = new Gym(
+    'Lord of the Isles: Arcanine',
+    'Molten Arena',
+    [new GymPokemon('Noble Arcanine', 76658268, 70)],
+    BadgeEnums.Noble_Arcanine,
+    128000,
+    'You defeated Lord Arcanine once again!',
+    [new DevelopmentRequirement()],
+    undefined, undefined, { displayName: 'Lord Arcanine', imageName: '../pokemon/59.02' }
+);
+GymList['Moonview Arena'] = new Gym(
+    'Lord of the Hollow: Electrode',
+    'Moonview Arena',
+    [new GymPokemon('Noble Electrode', 76658268, 70)],
+    BadgeEnums.Noble_Electrode,
+    128000,
+    'You defeated Lord Electrode once again!',
+    [new DevelopmentRequirement()],
+    undefined, undefined, { displayName: 'Lord Electrode', imageName: '../pokemon/101.02' }
+);
+GymList['Icepeak Arena'] = new Gym(
+    'Lord of the Tundra: Avalugg',
+    'Icepeak Arena',
+    [new GymPokemon('Noble Avalugg', 76658268, 70)],
+    BadgeEnums.Noble_Avalugg,
+    128000,
+    'You defeated Lord Avalugg once again!',
+    [new DevelopmentRequirement()],
+    undefined, undefined, { displayName: 'Lord Avalugg', imageName: '../pokemon/713.02' }
+);
+GymList['Temple of Sinnoh'] = new Gym(
+    'Volo',
+    'Temple of Sinnoh',
+    [
+        new GymPokemon('Spiritomb', 348526193, 68),
+        new GymPokemon('Roserade', 348526193, 68),
+        new GymPokemon('Togekiss', 348526193, 68),
+        new GymPokemon('Hisuian Arcanine', 348526193, 68),
+        new GymPokemon('Lucario', 348526193, 68),
+        new GymPokemon('Garchomp', 348526193, 68),
+        new GymPokemon('Giratina (Altered)', 348526193, 70, new TemporaryBattleRequirement('Volo 3')),
+        new GymPokemon('Giratina (Origin)', 348526193, 70, new TemporaryBattleRequirement('Volo 3')),
+    ],
+    BadgeEnums.Azure,
+    128000,
+    'Why? Why you?! Why do you have the blessing of Arceus?!',
+    [new DevelopmentRequirement()],
+    () => {},
+    { champion: true },
+    { displayName: 'Pokémon Wielder Volo' }
+);
+
+// Paldea Gyms
+GymList.Cortondo = new Gym(
+    'Katy',
+    'Cortondo',
+    [
+        new GymPokemon('Nymble', 203123316, 14),
+        new GymPokemon('Tarountula', 203123316, 14),
+        new GymPokemon('Teddiursa', 203123316, 15),
+    ],
+    BadgeEnums.Bug_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Artazon = new Gym(
+    'Brassius',
+    'Artazon',
+    [
+        new GymPokemon('Petilil', 203123316, 16),
+        new GymPokemon('Smoliv', 203123316, 14),
+        new GymPokemon('Sudowoodo', 203123316, 17),
+    ],
+    BadgeEnums.Grass_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Levincia = new Gym(
+    'Iono',
+    'Levincia',
+    [
+        new GymPokemon('Wattrel', 203123316, 23),
+        new GymPokemon('Bellibolt', 203123316, 23),
+        new GymPokemon('Luxio', 203123316, 23),
+        new GymPokemon('Mismagius', 203123316, 24),
+    ],
+    BadgeEnums.Electric_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Cascarrafa = new Gym(
+    'Kofu',
+    'Cascarrafa',
+    [
+        new GymPokemon('Veluza', 203123316, 29),
+        new GymPokemon('Wugtrio', 203123316, 29),
+        new GymPokemon('Crabominable', 203123316, 30),
+    ],
+    BadgeEnums.Water_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Medali = new Gym(
+    'Larry',
+    'Medali',
+    [
+        new GymPokemon('Komala', 203123316, 35),
+        new GymPokemon('Dudunsparce (Two-Segment)', 203123316, 35),
+        new GymPokemon('Staraptor', 203123316, 36),
+    ],
+    BadgeEnums.Normal_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Montenevera = new Gym(
+    'Ryme',
+    'Montenevera',
+    [
+        new GymPokemon('Banette', 203123316, 41),
+        new GymPokemon('Mimikyu', 203123316, 41),
+        new GymPokemon('Houndstone', 203123316, 41),
+        new GymPokemon('Toxtricity (Low Key)', 203123316, 42),
+    ],
+    BadgeEnums.Ghost_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList.Alfornada = new Gym(
+    'Tulip',
+    'Alfornada',
+    [
+        new GymPokemon('Farigiraf', 203123316, 44),
+        new GymPokemon('Gardevoir', 203123316, 44),
+        new GymPokemon('Espathra', 203123316, 44),
+        new GymPokemon('Florges (Red)', 203123316, 45),
+    ],
+    BadgeEnums.Psychic_Gym,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList['Glaseado Mountain'] = new Gym(
+    'Grusha',
+    'Glaseado Mountain',
+    [
+        new GymPokemon('Frosmoth', 203123316, 47),
+        new GymPokemon('Beartic', 203123316, 47),
+        new GymPokemon('Cetitan', 203123316, 47),
+        new GymPokemon('Altaria', 203123316, 48),
+    ],
+    BadgeEnums.Ice_Gym,
+    250000,
+    '',
+    [new ClearDungeonRequirement(1, GameConstants.getDungeonIndex('Glaseado Mountain'))]
+);
+GymList['Elite Rika'] = new Gym(
+    'Rika',
+    'Elite Rika',
+    [
+        new GymPokemon('Whiscash', 203123316, 57),
+        new GymPokemon('Camerupt', 203123316, 57),
+        new GymPokemon('Donphan', 203123316, 57),
+        new GymPokemon('Dugtrio', 203123316, 57),
+        new GymPokemon('Clodsire', 203123316, 58),
+    ],
+    BadgeEnums.Elite_Rika,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Bug_Gym), new GymBadgeRequirement(BadgeEnums.Grass_Gym), new GymBadgeRequirement(BadgeEnums.Electric_Gym), new GymBadgeRequirement(BadgeEnums.Water_Gym), new GymBadgeRequirement(BadgeEnums.Normal_Gym), new GymBadgeRequirement(BadgeEnums.Ghost_Gym), new GymBadgeRequirement(BadgeEnums.Psychic_Gym), new GymBadgeRequirement(BadgeEnums.Ice_Gym)]
+);
+GymList['Elite Poppy'] = new Gym(
+    'Poppy',
+    'Elite Poppy',
+    [
+        new GymPokemon('Copperajah', 203123316, 58),
+        new GymPokemon('Magnezone', 203123316, 58),
+        new GymPokemon('Bronzong', 203123316, 58),
+        new GymPokemon('Corviknight', 203123316, 58),
+        new GymPokemon('Tinkaton', 203123316, 59),
+    ],
+    BadgeEnums.Elite_Poppy,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_Rika)]
+);
+GymList['Elite Larry'] = new Gym(
+    'Larry',
+    'Elite Larry',
+    [
+        new GymPokemon('Tropius', 203123316, 59),
+        new GymPokemon('Oricorio (Pom-Pom)', 203123316, 59),
+        new GymPokemon('Altaria', 203123316, 59),
+        new GymPokemon('Staraptor', 203123316, 59),
+        new GymPokemon('Flamigo', 203123316, 60),
+    ],
+    BadgeEnums.Elite_Larry,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_Poppy)]
+);
+GymList['Elite Hassel'] = new Gym(
+    'Hassel',
+    'Elite Hassel',
+    [
+        new GymPokemon('Noivern', 203123316, 60),
+        new GymPokemon('Haxorus', 203123316, 60),
+        new GymPokemon('Dragalge', 203123316, 60),
+        new GymPokemon('Flapple', 203123316, 60),
+        new GymPokemon('Baxcalibur', 203123316, 61),
+    ],
+    BadgeEnums.Elite_Hassel,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_Larry)]
+);
+GymList['Top Champion Geeta'] = new Gym(
+    'Geeta',
+    'Top Champion Geeta',
+    [
+        new GymPokemon('Espathra', 203123316, 61),
+        new GymPokemon('Gogoat', 203123316, 61),
+        new GymPokemon('Veluza', 203123316, 61),
+        new GymPokemon('Avalugg', 203123316, 61),
+        new GymPokemon('Kingambit', 203123316, 61),
+        new GymPokemon('Glimmora', 203123316, 62),
+    ],
+    BadgeEnums.Elite_PaldeaChampion,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_Hassel)],
+    () => {},
+    { champion: true }
+);
+GymList['Champion Nemona'] = new Gym(
+    'Nemona',
+    'Champion Nemona',
+    [
+        new GymPokemon('Lycanroc (Midday)', 203123316, 65),
+        new GymPokemon('Goodra', 203123316, 65),
+        new GymPokemon('Dudunsparce (Three-Segment)', 203123316, 65),
+        new GymPokemon('Orthworm', 203123316, 65),
+        new GymPokemon('Pawmot', 203123316, 65),
+        new GymPokemon('Quaquaval', 203123316, 66, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Grass)),
+        new GymPokemon('Meowscarada', 203123316, 66, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Fire)),
+        new GymPokemon('Skeledirge', 203123316, 66, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Water)),
+    ],
+    BadgeEnums.Elite_Nemona,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_PaldeaChampion)],
+    undefined, undefined, { hideUntilUnlocked: true }
+);
+GymList['Segin Squad\'s Base'] = new Gym(
+    'Giacomo',
+    'Segin Squad\'s Base',
+    [
+        new GymPokemon('Pawniard', 203123316, 21),
+        new GymPokemon('Segin Starmobile', 203123316, 20),
+    ],
+    BadgeEnums.Dark_Star,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Giacomo of Team Star' }
+);
+GymList['Schedar Squad\'s Base'] = new Gym(
+    'Mela',
+    'Schedar Squad\'s Base',
+    [
+        new GymPokemon('Torkoal', 203123316, 27),
+        new GymPokemon('Schedar Starmobile', 203123316, 26),
+    ],
+    BadgeEnums.Fire_Star,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Mela of Team Star' }
+);
+GymList['Navi Squad\'s Base'] = new Gym(
+    'Atticus',
+    'Navi Squad\'s Base',
+    [
+        new GymPokemon('Skuntank', 203123316, 32),
+        new GymPokemon('Muk', 203123316, 32),
+        new GymPokemon('Revavroom', 203123316, 33),
+        new GymPokemon('Navi Starmobile', 203123316, 32),
+    ],
+    BadgeEnums.Poison_Star,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Atticus of Team Star' }
+);
+GymList['Ruchbah Squad\'s Base'] = new Gym(
+    'Ortega',
+    'Ruchbah Squad\'s Base',
+    [
+        new GymPokemon('Azumarill', 203123316, 50),
+        new GymPokemon('Wigglytuff', 203123316, 50),
+        new GymPokemon('Dachsbun', 203123316, 51),
+        new GymPokemon('Ruchbah Starmobile', 203123316, 50),
+    ],
+    BadgeEnums.Fairy_Star,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Ortega of Team Star' }
+);
+GymList['Caph Squad\'s Base'] = new Gym(
+    'Eri',
+    'Caph Squad\'s Base',
+    [
+        new GymPokemon('Toxicroak', 203123316, 55),
+        new GymPokemon('Passimian', 203123316, 55),
+        new GymPokemon('Lucario', 203123316, 55),
+        new GymPokemon('Annihilape', 203123316, 56),
+        new GymPokemon('Caph Starmobile', 203123316, 56),
+    ],
+    BadgeEnums.Fighting_Star,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Eri of Team Star' }
+);
+GymList['Director Clavell'] = new Gym(
+    'Clavell',
+    'Director Clavell',
+    [
+        new GymPokemon('Oranguru', 203123316, 60),
+        new GymPokemon('Abomasnow', 203123316, 60),
+        new GymPokemon('Polteageist', 203123316, 60),
+        new GymPokemon('Amoonguss', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Grass)),
+        new GymPokemon('Houndoom', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Fire)),
+        new GymPokemon('Gyarados', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Water)),
+        new GymPokemon('Gyarados', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Grass)),
+        new GymPokemon('Amoonguss', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Fire)),
+        new GymPokemon('Houndoom', 203123316, 60, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Water)),
+        new GymPokemon('Skeledirge', 203123316, 61, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Grass)),
+        new GymPokemon('Quaquaval', 203123316, 61, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Fire)),
+        new GymPokemon('Meowscarada', 203123316, 61, new StarterRequirement(GameConstants.Region.kanto, GameConstants.Starter.Water)),
+    ],
+    BadgeEnums.Elite_Clavell,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Director Clavell', hideUntilUnlocked: true }
+);
+GymList['Penny of Team Star'] = new Gym(
+    'Penny',
+    'Penny of Team Star',
+    [
+        new GymPokemon('Umbreon', 203123316, 62),
+        new GymPokemon('Vaporeon', 203123316, 62),
+        new GymPokemon('Jolteon', 203123316, 62),
+        new GymPokemon('Flareon', 203123316, 62),
+        new GymPokemon('Leafeon', 203123316, 62),
+        new GymPokemon('Sylveon', 203123316, 63),
+    ],
+    BadgeEnums.Elite_Penny,
+    250000,
+    '',
+    [new GymBadgeRequirement(BadgeEnums.Elite_Clavell)],
+    undefined, undefined, { displayName: 'Penny of Team Star', hideUntilUnlocked: true }
+);
+GymList['Stony Cliff Titan'] = new Gym(
+    'Stony Cliff Titan',
+    'Stony Cliff Titan',
+    [new GymPokemon('Titan Klawf', 203123316, 16)],
+    BadgeEnums.Rock_Titan,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { imageName: '../pokemon/950.01' }
+);
+GymList['Open Sky Titan'] = new Gym(
+    'Open Sky Titan',
+    'Open Sky Titan',
+    [new GymPokemon('Titan Bombirdier', 203123316, 20)],
+    BadgeEnums.Flying_Titan,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { imageName: '../pokemon/962.01' }
+);
+GymList['Lurking Steel Titan'] = new Gym(
+    'Lurking Steel Titan',
+    'Lurking Steel Titan',
+    [new GymPokemon('Titan Orthworm', 203123316, 29)],
+    BadgeEnums.Steel_Titan,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { imageName: '../pokemon/968.01' }
+);
+GymList['Asado Desert'] = new Gym(
+    'Quaking Earth Titan',
+    'Asado Desert',
+    [
+        new GymPokemon('Titan Great Tusk', 203123316, 45),
+        new GymPokemon('Titan Iron Treads', 203123316, 45),
+    ],
+    BadgeEnums.Ground_Titan,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList['Casseroya Lake'] = new Gym(
+    'False Dragon Titan',
+    'Casseroya Lake',
+    [
+        new GymPokemon('Titan Dondozo', 203123316, 56),
+        new GymPokemon('Titan Tatsugiri', 203123316, 57),
+    ],
+    BadgeEnums.Dragon_Titan,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)]
+);
+GymList['Pokémon Trainer Arven'] = new Gym(
+    'Arven',
+    'Pokémon Trainer Arven',
+    [
+        new GymPokemon('Greedent', 203123316, 58),
+        new GymPokemon('Cloyster', 203123316, 59),
+        new GymPokemon('Scovillain', 203123316, 60),
+        new GymPokemon('Toedscruel', 203123316, 61),
+        new GymPokemon('Garganacl', 203123316, 62),
+        new GymPokemon('Mabosstiff', 203123316, 63),
+    ],
+    BadgeEnums.Elite_Arven,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'Arven', hideUntilUnlocked: true }
+);
+GymList['AI Sada'] = new Gym(
+    'AI Sada',
+    'AI Sada',
+    [
+        new GymPokemon('Slither Wing', 203123316, 66),
+        new GymPokemon('Scream Tail', 203123316, 66),
+        new GymPokemon('Brute Bonnet', 203123316, 66),
+        new GymPokemon('Flutter Mane', 203123316, 66),
+        new GymPokemon('Sandy Shocks', 203123316, 66),
+        new GymPokemon('Roaring Moon', 203123316, 67),
+    ],
+    BadgeEnums.Scarlet,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'AI Sada' }
+);
+GymList['AI Turo'] = new Gym(
+    'AI Turo',
+    'AI Turo',
+    [
+        new GymPokemon('Iron Moth', 203123316, 66),
+        new GymPokemon('Iron Bundle', 203123316, 66),
+        new GymPokemon('Iron Hands', 203123316, 66),
+        new GymPokemon('Iron Jugulis', 203123316, 66),
+        new GymPokemon('Iron Thorns', 203123316, 66),
+        new GymPokemon('Iron Valiant', 203123316, 67),
+    ],
+    BadgeEnums.Violet,
+    250000,
+    '',
+    [new RouteKillRequirement(10, GameConstants.Region.paldea, 2)],
+    undefined, undefined, { displayName: 'AI Turo' }
 );
