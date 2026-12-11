@@ -746,7 +746,8 @@ ChallengeRequirements.set(
 );
 ChallengeRequirements.set(
   Routes.getRoute(GameConstants.Region.johto, 36),
-  new RouteShinyRequirement(GameConstants.Region.johto, 35)
+  new RouteShinyRequirement(GameConstants.Region.johto, 35),
+  new ItemsRequirement(...JohtoContestShop.items)
 );
 ChallengeRequirements.add(
   GymList["Ecruteak City"],
@@ -895,8 +896,13 @@ ChallengeRequirements.add(
   new ItemsRequirement(ItemList.Leaf_stone)
 );
 ChallengeRequirements.add(
+  Routes.getRoute(GameConstants.Region.hoenn, 119),
+  new ItemsRequirement(...RoadsideStandShop.items)
+);
+ChallengeRequirements.add(
   Routes.getRoute(GameConstants.Region.hoenn, 120),
-  new GymBadgeRequirement(BadgeEnums.Feather)
+  new GymBadgeRequirement(BadgeEnums.Feather),
+  new ItemsRequirement(...WindChimeShop.items)
 );
 ChallengeRequirements.set(
   Routes.getRoute(GameConstants.Region.hoenn, 123),
@@ -1023,6 +1029,100 @@ ChallengeRequirements.set(
   TownList["Trovita Island"],
   new RouteShinyRequirement(GameConstants.Region.kanto, 42)
 );
+// Orre: each area also needs the previous story dungeon shiny
+// Shadows in the Desert (after the Hoenn Champion)
+ChallengeRequirements.add(
+  TownList["Pyrite Town"],
+  new DungeonShinyRequirement("Phenac City Battles"),
+  new RouteShinyRequirement(GameConstants.Region.hoenn, 135) // Rock Poké Spot
+);
+ChallengeRequirements.add(
+  TownList["Pyrite Colosseum"],
+  new DungeonShinyRequirement("Pyrite Town Battles")
+);
+ChallengeRequirements.add(
+  TownList["Pyrite Building"],
+  new DungeonShinyRequirement("Pyrite Colosseum")
+);
+ChallengeRequirements.add(
+  TownList["Pyrite Cave"],
+  new DungeonShinyRequirement("Pyrite Building")
+);
+ChallengeRequirements.add(
+  TownList["Agate Village"],
+  new DungeonShinyRequirement("Pyrite Cave")
+);
+ChallengeRequirements.add(
+  TownList["Relic Stone"],
+  new DungeonShinyRequirement("Relic Cave")
+);
+ChallengeRequirements.add(
+  TownList["Mt. Battle"],
+  new DungeonShinyRequirement("Relic Cave"),
+  new RouteShinyRequirement(GameConstants.Region.hoenn, 136), // Oasis Poké Spot
+  new RouteShinyRequirement(GameConstants.Region.hoenn, 137) // Cave Poké Spot
+);
+ChallengeRequirements.add(
+  TownList["The Under"],
+  new DungeonShinyRequirement("Mt. Battle")
+);
+ChallengeRequirements.add(
+  TownList["Cipher Lab"],
+  new DungeonShinyRequirement("The Under")
+);
+ChallengeRequirements.add(
+  TownList["Realgam Tower"],
+  new DungeonShinyRequirement("Cipher Lab")
+);
+ChallengeRequirements.add(
+  TownList["Realgam Tower Battles"],
+  new DungeonShinyRequirement("Cipher Lab")
+);
+ChallengeRequirements.add(
+  TownList["Realgam Colosseum"],
+  new DungeonShinyRequirement("Realgam Tower Battles")
+);
+ChallengeRequirements.add(
+  TownList["Snagem Hideout"],
+  new DungeonShinyRequirement("Realgam Colosseum")
+);
+ChallengeRequirements.add(
+  TownList["Deep Colosseum"],
+  new DungeonShinyRequirement("Realgam Colosseum")
+);
+ChallengeRequirements.add(
+  TownList["Phenac Stadium"],
+  new DungeonShinyRequirement("Realgam Colosseum")
+);
+ChallengeRequirements.add(
+  TownList["Under Colosseum"],
+  new DungeonShinyRequirement("Realgam Colosseum")
+);
+// Gale of Darkness (after the Unova Champion)
+ChallengeRequirements.add(
+  TownList["Kaminko's Manor"],
+  new DungeonShinyRequirement("Gateon Port Battles")
+);
+ChallengeRequirements.add(
+  TownList["S. S. Libra"],
+  new DungeonShinyRequirement("Phenac Stadium")
+);
+ChallengeRequirements.add(
+  TownList["Cipher Key Lair"],
+  new DungeonShinyRequirement("Snagem Hideout")
+);
+ChallengeRequirements.add(
+  TownList["Citadark Isle"],
+  new DungeonShinyRequirement("Cipher Key Lair")
+);
+ChallengeRequirements.add(
+  TownList["Citadark Isle Dome"],
+  new DungeonShinyRequirement("Citadark Isle")
+);
+ChallengeRequirements.add(
+  TownList["Orre Colosseum"],
+  new DungeonShinyRequirement("Citadark Isle Dome")
+);
 //#endregion
 //#region Sinnoh
 ChallengeRequirements.add(
@@ -1090,8 +1190,7 @@ ChallengeRequirements.add(
   GymList["Pastoria City"],
   new ItemsRequirement(
     ItemList.Water_stone,
-    ItemList.Prism_scale,
-    ItemList.Skorupi
+    ItemList.Prism_scale
   )
 );
 ChallengeRequirements.set(
@@ -1297,7 +1396,7 @@ ChallengeRequirements.add(
 );
 ChallengeRequirements.set(
   Routes.getRoute(GameConstants.Region.unova, 9),
-  // new QuestLineStepCompletedRequirement("Quest for the DNA Splicers", 14)
+  new TemporaryBattleRequirement("Plasma Shadow 1")
 );
 ChallengeRequirements.set(
   Routes.getRoute(GameConstants.Region.unova, 24),
@@ -1448,7 +1547,8 @@ ChallengeRequirements.set(
 );
 ChallengeRequirements.add(
   Routes.getRoute(GameConstants.Region.kalos, 11),
-  new ItemsRequirement(ItemList.Fire_stone, ItemList.Kings_rock)
+  new ItemsRequirement(ItemList.Fire_stone, ItemList.Kings_rock),
+  new ItemsRequirement(...DisguisedShop.items)
 );
 ChallengeRequirements.add(
   TemporaryBattleList["Calem 1"],
@@ -1524,7 +1624,7 @@ ChallengeRequirements.set(
 );
 ChallengeRequirements.add(
   Routes.getRoute(GameConstants.Region.kalos, 19),
-  new ItemsRequirement(ItemsRequirement.Dragon_scale)
+  new ItemsRequirement(ItemList.Dragon_scale)
 );
 ChallengeRequirements.add(
   Routes.getRoute(GameConstants.Region.kalos, 20),
@@ -1651,13 +1751,9 @@ ChallengeRequirements.add(
     ItemList.Reaper_cloth
   )
 );
-ChallengeRequirements.set(
-  Routes.getRoute(GameConstants.Region.alola, 26),
-  new DungeonShinyRequirement("Exeggutor Island Hill")
-);
-ChallengeRequirements.set(
+ChallengeRequirements.add(
   TownList["Vast Poni Canyon"],
-  new RouteShinyRequirement(GameConstants.Region.alola, 26)
+  new DungeonShinyRequirement("Exeggutor Island Hill")
 );
 ChallengeRequirements.add(
   TemporaryBattleList["Necrozma"],
@@ -1763,8 +1859,9 @@ ChallengeRequirements.add(
   ),
   new QuestLineStepCompletedRequirement("Ultra Beast Hunt", 15)
 );
-ChallengeRequirements.add(
-  TownList["Ruins of Hope"],
+// The Ruins of Hope town is part of the story (Hapu), only the dungeon is post-game
+ChallengeRequirement.add(
+  dungeonList["Ruins of Hope"].optionalParameters,
   new RouteShinyRequirement(GameConstants.Region.alola, 27),
   new QuestLineStepCompletedRequirement("Ultra Beast Hunt", 16)
 );
@@ -1781,11 +1878,11 @@ ChallengeRequirements.add(
   new DungeonShinyRequirement("Resolution Cave")
 );
 ChallengeRequirement.add(
-  dungeonList["Lake of the Sunne and Moone"].bossList[1].options,
+  dungeonList["Lake of the Sunne and Moone"].bossList.find((b) => b.name === "Lunala").options,
   new RouteShinyRequirement(GameConstants.Region.alola, 30)
 );
 ChallengeRequirement.add(
-  dungeonList["Lake of the Sunne and Moone"].bossList[2].options,
+  dungeonList["Lake of the Sunne and Moone"].bossList.find((b) => b.name === "Solgaleo").options,
   new RouteShinyRequirement(GameConstants.Region.alola, 30)
 );
 //#endregion
