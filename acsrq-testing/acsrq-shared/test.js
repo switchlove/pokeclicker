@@ -33,7 +33,7 @@ if (process.env.ACSRQ_TARGET !== 'electron') {
         browser: [async ({}, use) => {
             const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'acsrq-electron-'));
             // Mark a game as installed so the client doesn't start its first-run download.
-            const installedDocs = path.join(userDataDir, 'pokeclicker-new-wave', 'docs');
+            const installedDocs = path.join(userDataDir, 'pokeclicker-acsrq', 'docs');
             fs.mkdirSync(installedDocs, { recursive: true });
             fs.writeFileSync(path.join(installedDocs, 'package.json'), JSON.stringify({ version: '9999.0.0' }));
 
