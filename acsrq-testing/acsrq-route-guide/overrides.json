@@ -1,0 +1,99 @@
+{
+  "_comment": "Hand-kept knowledge the generator can't read from code. requires: node id -> node ids that must be done first (key items, quest lines started by NPCs). questSteps: \"<quest line>#<step>\" (or \"<quest line>#*\") -> node ids that step stands for, [] for a grind with no area. optionalSubRegions: left out of the order (rules: Magikarp Island is optional). subRegionAfter: subregion -> subregions whose areas go first while any are left (rules: finish the Sevii Islands before Orre, and the Unova post-game before Gale of Darkness). notRequiredPokemon: regexes for Pokémon left out of Catch columns (rules: Vivillon is not required).",
+  "subRegionAfter": {
+    "Orre": ["Sevii Islands 123", "Sevii Islands 4567", "Unova"]
+  },
+  "optionalSubRegions": [
+    "Magikarp Jump"
+  ],
+  "notRequiredPokemon": [
+    "^Vivillon"
+  ],
+  "requires": {
+    "town:Safari Zone": [
+      "gym:Fuchsia City"
+    ],
+    "town:Southern Island": [
+      "gym:Champion Wallace"
+    ],
+    "town:Seafolk Village": [
+      "dungeon:Aether Foundation"
+    ],
+    "route:6:24": [
+      "dungeon:Aether Foundation"
+    ]
+  },
+  "questSteps": {
+    "Bill's Errand#2": [
+      "battle:Biker Goon 1",
+      "battle:Biker Goon 2",
+      "battle:Biker Goon 3"
+    ],
+    "Celio's Errand#2": [
+      "battle:Sevii Rocket Grunt 1",
+      "battle:Sevii Rocket Grunt 2"
+    ],
+    "Celio's Errand#9": [
+      "battle:Sevii Rocket Grunt 3",
+      "battle:Sevii Rocket Grunt 4",
+      "battle:Sevii Rocket Grunt 5"
+    ],
+    "Shadows in the Desert#4": [
+      "dungeon:Phenac City Battles"
+    ],
+    "Shadows in the Desert#15": [
+      "battle:Cipher Peon Doven",
+      "battle:Cipher Peon Kass",
+      "battle:Cipher Peon Silton"
+    ],
+    "Recover the Precious Egg!#6": [
+      "battle:Manaphy Go-Rock MGrunt 2",
+      "battle:Manaphy Go-Rock MGrunt 3",
+      "battle:Manaphy Go-Rock FGrunt 2"
+    ],
+    "Hollow Truth and Ideals#4": [
+      "battle:Team Plasma Grunt 2",
+      "battle:Team Plasma Grunt 3"
+    ],
+    "Hollow Truth and Ideals#6": [
+      "battle:Team Plasma Grunt 4",
+      "battle:Team Plasma Grunt 5",
+      "battle:Team Plasma Grunts 1"
+    ],
+    "Hollow Truth and Ideals#12": [
+      "battle:Team Plasma Grunt 7",
+      "battle:Team Plasma Grunt 8",
+      "battle:Team Plasma Grunt 9"
+    ],
+    "Hollow Truth and Ideals#19": [
+      "battle:Plasma Shadow 2",
+      "battle:Plasma Shadow 3",
+      "battle:Plasma Shadow 4"
+    ],
+    "The Legend Awakened#4": [
+      "battle:Genesect Burn",
+      "battle:Genesect Chill",
+      "battle:Genesect Douse",
+      "battle:Genesect Shock"
+    ],
+    "Defeat Rainbow Rocket#0": [
+      "battle:Rainbow Rocket Grunt 1",
+      "battle:Rainbow Rocket Grunt 2"
+    ],
+    "Secrets of the Jungle#6": [
+      "battle:Zarude Tribe 2",
+      "battle:Zarude Tribe 3"
+    ],
+    "Bill's Grandpa Treasure Hunt#*": [],
+    "Team Rocket's Pinkan Theme Park#3": [],
+    "Zero's Ambition#*": [],
+    "The Delta Episode#7": [],
+    "Primal Reversion#7": [],
+    "An Unrivaled Power#1": [],
+    "Clash of Ages#*": [],
+    "Typing some Memories#*": [],
+    "The Dojo's Armor#14": [],
+    "The Lair of Giants#*": [],
+    "The Birds of the Dyna Tree#4": []
+  }
+}
