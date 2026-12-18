@@ -13,6 +13,7 @@ class Game implements TmpGameType {
     public static achievementCounter = 0;
     private _gameState: KnockoutObservable<GameConstants.GameState>;
     private worker: Worker;
+    private stopped = false;
 
     // Features
     public update: Update;
@@ -312,21 +313,18 @@ class Game implements TmpGameType {
             StartSequenceRunner.start();
         }
 
-        let pageHidden = document.hidden;
-
-        // requestAnimationFrame (consistent if page visible)
-        let lastFrameTime = 0;
+        // Both tick sources (requestAnimationFrame and the web worker) feed this one clock,
+        // so a tick is never counted twice. We can't rely on document.hidden to pick a source:
+        // Electron with backgroundThrottling disabled reports 'visible' while minimized, even
+        // though requestAnimationFrame barely fires then.
+        let lastFrameTime = performance.now();
         let ticks = 0;
-        const tick = (currentFrameTime) => {
-            // Don't process while page hidden
-            if (pageHidden) {
-                this.frameRequest = requestAnimationFrame(tick);
+        const pump = (now: number) => {
+            if (this.stopped || now <= lastFrameTime) {
                 return;
             }
-
-            const delta = currentFrameTime - lastFrameTime;
-            ticks += delta;
-            lastFrameTime = currentFrameTime;
+            ticks += now - lastFrameTime;
+            lastFrameTime = now;
             if (ticks >= GameConstants.TICK_TIME) {
                 // Skip the ticks if we have too many...
                 if (ticks >= GameConstants.TICK_TIME * 2) {
@@ -336,28 +334,23 @@ class Game implements TmpGameType {
                 }
                 this.gameTick();
             }
+        };
+
+        // requestAnimationFrame (consistent if page visible)
+        this.stopped = false;
+        const tick = (currentFrameTime: number) => {
+            pump(currentFrameTime);
             this.frameRequest = requestAnimationFrame(tick);
         };
         this.frameRequest = requestAnimationFrame(tick);
 
-        // Try start our webworker so we can process stuff while the page isn't focused
+        // Try start our webworker so we can process stuff while the page isn't focused or rendering
         try {
             console.log(`[${GameConstants.formatDate(new Date())}] %cStarting web worker..`, 'color:#8e44ad;font-weight:900;');
             const blob = new Blob([
                 `
-                // Window visibility state
-                let pageHidden = false;
-                self.onmessage = function(e) {
-                    if (e.data.pageHidden != undefined) {
-                        pageHidden = e.data.pageHidden;
-                    }
-                };
-
                 // setInterval (slightly slower on FireFox)
                 const tickInterval = setInterval(() => {
-                    // Don't process while page visible
-                    if (!pageHidden) return;
-
                     postMessage('tick')
                 }, ${GameConstants.TICK_TIME});
                 `,
@@ -365,27 +358,23 @@ class Game implements TmpGameType {
             const blobURL = window.URL.createObjectURL(blob);
 
             this.worker = new Worker(blobURL);
-            // use a setTimeout to queue the event
-            this.worker?.addEventListener('message', () => Settings.getSetting('useWebWorkerForGameTicks').value ? this.gameTick() : null);
-
-            document.addEventListener('visibilitychange', () => {
-                // Let our worker know if the page is visible or not
-                if (pageHidden != document.hidden) {
-                    pageHidden = document.hidden;
-                    this.worker.postMessage({'pageHidden': pageHidden});
+            this.worker?.addEventListener('message', () => {
+                if (Settings.getSetting('useWebWorkerForGameTicks').value) {
+                    pump(performance.now());
                 }
-
-                // Save resources by not displaying updates if game is not currently visible
-                const gameEl = document.getElementById('game');
-                document.hidden ? gameEl.classList.add('hidden') : gameEl.classList.remove('hidden');
             });
-            this.worker.postMessage({'pageHidden': pageHidden});
             if (this.worker) {
                 console.log(`[${GameConstants.formatDate(new Date())}] %cWeb worker started`, 'color:#2ecc71;font-weight:900;');
             }
         } catch (e) {
             console.error(`[${GameConstants.formatDate(new Date())}] Web worker error`, e);
         }
+
+        // Save resources by not displaying updates if game is not currently visible
+        document.addEventListener('visibilitychange', () => {
+            const gameEl = document.getElementById('game');
+            document.hidden ? gameEl.classList.add('hidden') : gameEl.classList.remove('hidden');
+        });
 
         window.onbeforeunload = () => {
             this.save();
@@ -396,7 +385,10 @@ class Game implements TmpGameType {
     }
 
     stop() {
+        this.stopped = true;
         cancelAnimationFrame(this.frameRequest);
+        this.worker?.terminate();
+        this.worker = undefined;
         window.onbeforeunload = () => {};
     }
 
