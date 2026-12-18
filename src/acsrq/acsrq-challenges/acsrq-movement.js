@@ -191,7 +191,7 @@ class RouteShinyRequirement extends RouteKillRequirement {
   isCompleted() {
     return (
       super.isCompleted() &&
-      (RouteHelper.routeCompleted(this.route, this.region, true) ||
+      (MapHelper.routeCleared(this.route, this.region, true) ||
         !App.game?.challenges.list.shinyMovement?.active())
     );
   }
@@ -211,7 +211,7 @@ class DungeonShinyRequirement extends ClearDungeonRequirement {
   isCompleted() {
     return (
       super.isCompleted() &&
-      (DungeonRunner.dungeonCompleted(this.town?.dungeon, true) ||
+      (MapHelper.dungeonCleared(this.town?.dungeon, true) ||
         !App.game?.challenges.list.shinyMovement?.active())
     );
   }
@@ -420,14 +420,9 @@ Gym.prototype.protectedOnclick = eval(
 
 //#endregion
 //#region End region conditions
-const mapTravel = MapHelper.ableToTravel;
-MapHelper.ableToTravel = () =>
-  mapTravel() &&
-  (!App.game?.challenges.list.shinyMovement?.active() ||
-    (App.game.party.caughtPokemon.every((pokemon) => pokemon.shiny) &&
-      MapHelper.isRegionCleared(player.highestRegion())));
-// A dungeon whose town can only be entered during a special event (e.g. New Island,
-// "Mewtwo strikes back!") is optional: it must not block clearing a region.
+// Event content (anything that can only be obtained or entered during a special event,
+// e.g. New Island, Santa Snorlax, Santa Jynx, Grinch Celebi) is optional under Shiny
+// Movement: it never blocks a gate, clearing a region, or travel.
 const requiresSpecialEvent = (req) => {
   if (!req) {
     return false;
@@ -452,31 +447,140 @@ const requiresSpecialEvent = (req) => {
 };
 MapHelper.isEventOnlyDungeon = (name) =>
   (TownList[name]?.requirements ?? []).some(requiresSpecialEvent);
-MapHelper.isRegionCleared = (region) => {
-  let check = true;
-  for (let i = 0; check && i <= region; i++) {
-    const subRegionsId = SubRegions.getSubRegions(i).map((sub) => sub.id);
-    check =
-      check &&
-      Routes.getRoutesByRegion(i)
-        .filter((r) => subRegionsId.includes(r.subRegion))
-        ?.every((r) => RouteHelper.routeCompleted(r.number, i, false)) &&
-      GameConstants.RegionDungeons[i]
-        .filter(
-          (d) =>
-            (dungeonList[d].optionalParameters.dungeonRegionalDifficulty ??
-              0) <= region && !MapHelper.isEventOnlyDungeon(d)
-        )
-        ?.every((d) => DungeonRunner.dungeonCompleted(dungeonList[d], false)) &&
-      RoamingPokemonList.list[i]
-        .flat()
-        .every(
-          (p) =>
-            !p.isRoaming() ||
-            App.game.party.alreadyCaughtPokemon(p.pokemon.id, true)
-        );
+
+// Pokémon only found in event sources (event roamers, event route specials, event dungeon
+// encounters/loot, or anything in an event-only dungeon), and in no regular source.
+let eventOnlyPokemon;
+const isPokemonName = (name) => pokemonMap[name]?.name === name;
+MapHelper.eventOnlyPokemon = () => {
+  if (eventOnlyPokemon) {
+    return eventOnlyPokemon;
   }
-  return check;
+  const eventNames = new Set();
+  const regularNames = new Set();
+  const add = (name, isEvent) =>
+    isPokemonName(name) && (isEvent ? eventNames : regularNames).add(name);
+
+  Object.values(RoamingPokemonList.list).flat(2).forEach((p) =>
+    add(p.pokemonName, requiresSpecialEvent(p.unlockRequirement))
+  );
+  Routes.regionRoutes.forEach(({ pokemon }) => {
+    [...pokemon.land, ...pokemon.water, ...pokemon.headbutt].forEach((n) => add(n, false));
+    pokemon.special.forEach((s) =>
+      s.pokemon.forEach((n) => add(n, requiresSpecialEvent(s.req)))
+    );
+  });
+  Object.values(dungeonList).forEach((dungeon) => {
+    const eventDungeon = MapHelper.isEventOnlyDungeon(dungeon.name);
+    dungeon.enemyList.forEach((enemy) => {
+      if (typeof enemy === "string") {
+        add(enemy, eventDungeon);
+      } else if (enemy.pokemon) {
+        add(enemy.pokemon, eventDungeon || requiresSpecialEvent(enemy.options?.requirement));
+      }
+    });
+    dungeon.bossList.forEach((boss) => {
+      if (boss instanceof DungeonBossPokemon) {
+        add(boss.name, eventDungeon || requiresSpecialEvent(boss.options?.requirement));
+      }
+    });
+    Object.values(dungeon.lootTable).flat().forEach((loot) =>
+      add(loot.loot, eventDungeon || requiresSpecialEvent(loot.requirement))
+    );
+  });
+
+  eventOnlyPokemon = new Set([...eventNames].filter((n) => !regularNames.has(n)));
+  return eventOnlyPokemon;
+};
+MapHelper.isEventOnlyPokemon = (name) => MapHelper.eventOnlyPokemon().has(name);
+
+// Route/dungeon completion that ignores event-only Pokémon
+const missingPokemon = (names, shiny) =>
+  names.filter(
+    (name) =>
+      !MapHelper.isEventOnlyPokemon(name) &&
+      !App.game.party.alreadyCaughtPokemonByName(name, shiny)
+  );
+MapHelper.routeCleared = (route, region, shiny) =>
+  missingPokemon(RouteHelper.getAvailablePokemonList(route, region), shiny).length === 0;
+MapHelper.dungeonCleared = (dungeon, shiny) =>
+  !!dungeon && missingPokemon(dungeon.allAvailablePokemon(), shiny).length === 0;
+
+// Owned Pokémon that still need to be shiny (event-only Pokémon are exempt)
+MapHelper.nonShinyOwned = () =>
+  App.game.party.caughtPokemon
+    .filter((p) => !p.shiny && !MapHelper.isEventOnlyPokemon(p.name))
+    .map((p) => p.name);
+
+// Everything still blocking regions 0..region from counting as cleared, one entry at a time,
+// so isRegionCleared can stop at the first one.
+function* regionClearBlockers(region) {
+  for (let i = 0; i <= region; i++) {
+    const regionName = GameConstants.camelCaseToString(GameConstants.Region[i]);
+    const subRegionsId = SubRegions.getSubRegions(i).map((sub) => sub.id);
+    for (const r of Routes.getRoutesByRegion(i)) {
+      if (!subRegionsId.includes(r.subRegion)) {
+        continue;
+      }
+      const missing = missingPokemon(RouteHelper.getAvailablePokemonList(r.number, i), false);
+      if (missing.length) {
+        yield `${Routes.getName(r.number, i, true)}: catch ${missing.join(", ")}`;
+      }
+    }
+    for (const d of GameConstants.RegionDungeons[i]) {
+      const dungeon = dungeonList[d];
+      if (
+        (dungeon.optionalParameters.dungeonRegionalDifficulty ?? 0) > region ||
+        MapHelper.isEventOnlyDungeon(d)
+      ) {
+        continue;
+      }
+      const missing = missingPokemon(dungeon.allAvailablePokemon(), false);
+      if (missing.length) {
+        yield `${d} (${regionName}): catch ${missing.join(", ")}`;
+      }
+    }
+    for (const p of (RoamingPokemonList.list[i] ?? []).flat()) {
+      if (
+        p.isRoaming() &&
+        !requiresSpecialEvent(p.unlockRequirement) &&
+        !MapHelper.isEventOnlyPokemon(p.pokemonName) &&
+        !App.game.party.alreadyCaughtPokemon(p.pokemon.id, true)
+      ) {
+        yield `Roaming in ${regionName}: shiny ${p.pokemonName}`;
+      }
+    }
+  }
+}
+MapHelper.regionClearBlockers = (region) => [...new Set(regionClearBlockers(region))];
+MapHelper.isRegionCleared = (region) => regionClearBlockers(region).next().done;
+
+const mapTravel = MapHelper.ableToTravel;
+MapHelper.ableToTravel = () =>
+  mapTravel() &&
+  (!App.game?.challenges.list.shinyMovement?.active() ||
+    (MapHelper.nonShinyOwned().length === 0 &&
+      MapHelper.isRegionCleared(player.highestRegion())));
+
+// What Prof. Oak lists as still missing before the player can move on
+const MISSING_LIST_LIMIT = 8;
+MapHelper.missingForProfHTML = (region) => {
+  const items = MapHelper.regionClearBlockers(region);
+  if (region == player.highestRegion()) {
+    const nonShiny = MapHelper.nonShinyOwned();
+    if (nonShiny.length) {
+      items.push(`Not shiny yet: ${nonShiny.join(", ")}`);
+    }
+  }
+  const shown = items
+    .slice(0, MISSING_LIST_LIMIT)
+    .map((item) => `<li>${item}</li>`)
+    .join("");
+  const more =
+    items.length > MISSING_LIST_LIMIT
+      ? `<li>...and ${items.length - MISSING_LIST_LIMIT} more</li>`
+      : "";
+  return `<p>But it seems you are still missing something:</p><ul class="text-left">${shown}${more}</ul>`;
 };
 
 // replace Pokedex by Shiny pokedex in prof oak check
@@ -489,14 +593,14 @@ const customDialog = defaultDialog
   .replace("get dialogHTML", "function")
   .replace(
     "const requiresCompleteDex",
-    "const readyToMove = MapHelper.isRegionCleared(this.region) && (App.game.party.caughtPokemon.every(pokemon => pokemon.shiny) || this.region != player.highestRegion());\
+    "const readyToMove = MapHelper.isRegionCleared(this.region) && (MapHelper.nonShinyOwned().length === 0 || this.region != player.highestRegion());\
         const requiresCompleteDex"
   )
   .replace(
     "html += `<p>${this.pokedexCompleteText}</p>`;",
     "html += `<p>${this.pokedexCompleteText}</p>`;\
         if (!readyToMove) {\
-            html += `<p>But it seems you are still missing something</p>`;\
+            html += MapHelper.missingForProfHTML(this.region);\
         }"
   )
   .replace("(?<!Shiny )Master", "Shiny Master")
@@ -524,7 +628,7 @@ KeyItems.prototype.initialize = function () {
             App.game.statistics.routeKills[GameConstants.Region.kanto][1]() >=
             GameConstants.ROUTE_KILLS_NEEDED &&
             (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(1, GameConstants.Region.kanto, true)),
+              MapHelper.routeCleared(1, GameConstants.Region.kanto, true)),
           false,
           item.unlockRewardOnClose,
           item.displayName,
@@ -539,7 +643,7 @@ KeyItems.prototype.initialize = function () {
             App.game.statistics.routeKills[GameConstants.Region.kanto][12]() >=
             GameConstants.ROUTE_KILLS_NEEDED &&
             (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(12, GameConstants.Region.kanto, true)),
+              MapHelper.routeCleared(12, GameConstants.Region.kanto, true)),
           undefined,
           item.unlockRewardOnClose,
           item.displayName,
@@ -554,7 +658,7 @@ KeyItems.prototype.initialize = function () {
             App.game.statistics.routeKills[GameConstants.Region.kanto][5]() >=
             GameConstants.ROUTE_KILLS_NEEDED &&
             (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(5, GameConstants.Region.kanto, true)),
+              MapHelper.routeCleared(5, GameConstants.Region.kanto, true)),
           undefined,
           item.unlockRewardOnClose,
           item.displayName,
