@@ -105,44 +105,32 @@ async function tickSrBotMode(page, mode) {
     return page.evaluate((m) => window.srBot[m](), mode);
 }
 
-// srBot.hatch's non-shiny path and srBot.mys's already-caught-shiny early
-// exit both call location.reload(). Stub it so tests can drive those
-// branches deterministically without an actual page navigation, following
-// Battle Frontier's precedent of stubbing browser/game-loop calls for
-// determinism (stubBattleFrontierAutoProgress).
-// Location.reload/assign/replace are spec-mandated "unforgeable" - neither
-// plain assignment nor Object.defineProperty can override them from page JS
-// (Chromium throws `Cannot redefine property: reload`). The only reliable
-// way to prevent the actual navigation is to intercept the request Playwright-side:
-// reloading re-requests the current document URL, so aborting that exact
-// request keeps the page (and its JS execution context/test state) alive
-// while still letting srBot's reload-triggering code run for real.
-// Location.reload/assign/replace are spec-mandated "unforgeable" (can't be
-// overridden from page JS), and intercepting+aborting the navigation request
-// Playwright-side doesn't "silently cancel" it either - Chromium treats an
-// aborted top-level navigation as a failed load and replaces the document
-// with chrome-error://chromewebdata, which is worse than letting it through.
-// So rather than fight the reload, this lets it happen for real and just
-// observes whether a navigation occurred - tests that expect a reload should
-// use their own isolated page (a real reload leaves the SPA back at the
-// save-picker screen, unusable for any later test sharing that page), wrap
-// the triggering tick in .catch(() => {}) (page.evaluate rejects with
-// "Execution context was destroyed" once the navigation lands), and verify
-// the pre-reload side effects via sessionStorage/localStorage, which persist
-// across a same-tab reload.
-// A 'load'-event listener proved unreliable for detecting this specific
-// reload in practice (timing against the test runner's own page wrapping is
-// inconsistent) - instead, wait a moment then check directly for the
-// save-picker's file input reappearing, which only exists before a save has
-// been loaded, i.e. it's a reliable post-condition of the SPA actually having
-// reloaded back to its start screen.
-async function confirmReloadOccurred(page, timeoutMs = 10000) {
+// Runs tickAction and confirms it reloaded the page. A marker is set on
+// window before the tick; a reload wipes window, so the marker disappearing
+// proves a reload happened. Throws on timeout if the marker never goes away.
+// Errors from tickAction caused by the navigation itself are ignored.
+async function runAndConfirmReload(page, tickAction, timeoutMs = 10000) {
+    await page.evaluate(() => {
+        window.__beforeReload = true;
+    });
     try {
-        await page.waitForSelector('#import-save', { state: 'attached', timeout: timeoutMs });
-        return true;
-    } catch {
-        return false;
+        await tickAction();
+    } catch (err) {
+        if (!err.message?.includes('context was destroyed') && !err.message?.includes('Target closed')) {
+            throw err;
+        }
     }
+    await page.waitForFunction(() => !window.__beforeReload, null, { timeout: timeoutMs });
+}
+
+// Waits until the game is running again (App.game exists), i.e. a save was
+// re-opened after a reload. Throws on timeout if it stays on the save picker.
+// App.game is used instead of Save.key because saves imported through the
+// hidden file input in tests keep an empty Save.key.
+async function waitForSaveReopened(page, timeoutMs = 10000) {
+    await page.waitForFunction(
+        () => typeof App !== 'undefined' && !!App.game, null, { timeout: timeoutMs }
+    );
 }
 
 // Save.key (used to build localStorage keys like `acsrq-${Save.key}`) only
@@ -490,7 +478,8 @@ module.exports = {
     resumeSrBotInterval,
     tickSrBotOnce,
     tickSrBotMode,
-    confirmReloadOccurred,
+    runAndConfirmReload,
+    waitForSaveReopened,
     getSaveKey,
     getPersistedLocalLocalSrSlot,
     getPersistedLocalSettings,

@@ -3,11 +3,13 @@ const { consoleErrorCollector } = require('../../acsrq-shared/acsrq-helpers');
 const {
     enterSrTown, setSrBotEnabled, pauseSrBotInterval, tickSrBotMode,
     forceEggReady, getLocalLocalSrSlot, setLocalLocalSrSlot,
-    confirmReloadOccurred, getSaveKey, getPersistedLocalLocalSrSlot,
+    getSaveKey, getPersistedLocalLocalSrSlot,
     stubGenerateShiny, restoreGenerateShiny,
     stubShinyCaughtToAlwaysFalse, restoreShinyCaughtStub,
     stubSrBotLog, getSrBotLogCalls, restoreSrBotLog,
     spySaveStore, getSaveStoreCalls, restoreSaveStore,
+    runAndConfirmReload,
+    waitForSaveReopened,
 } = require('./_helpers');
 
 
@@ -132,7 +134,7 @@ test.describe('srBot.hatch / srBot.log - non-shiny hatch reload survival', () =>
         await page.close();
     });
 
-    test('a ready non-shiny hatch increments srCount, persists it, and triggers a real reload', async () => {
+    test('a ready non-shiny hatch increments srCount, persists it, triggers a real reload, and re-opens the save', async () => {
         await clearEggSlot(page, 0);
         await addHatchablePokemonToSlot0(page);
         await forceEggReady(page, { slot: 0 });
@@ -153,9 +155,9 @@ test.describe('srBot.hatch / srBot.log - non-shiny hatch reload survival', () =>
         // increments correctly, but initialize explicitly for clarity.
         await page.evaluate(() => { window.srCount = Number(localLocal[5][2]) || 0; });
 
-        await tickSrBotMode(page, 'hatch').catch(() => {});
+        await runAndConfirmReload(page, () => tickSrBotMode(page, 'hatch'));
+        await waitForSaveReopened(page);
 
-        expect(await confirmReloadOccurred(page)).toBe(true);
         const after = await getPersistedLocalLocalSrSlot(page, saveKey);
         expect(Number(after[2])).toBe(before + 1);
     });

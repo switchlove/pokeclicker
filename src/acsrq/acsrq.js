@@ -99,7 +99,7 @@ function main() {
     } else {
         if (localSettings().state || !!sessionStorage.getItem('reload')) {
             Game.prototype.computeOfflineEarnings = () => { };
-            // $(`.clickable[data-key="${localSettings().key}"]`)[0]?.click();
+            $(`.clickable[data-key="${localSettings().key}"]`)[0]?.click();
         }
     }
 }
