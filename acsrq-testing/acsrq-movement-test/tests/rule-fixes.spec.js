@@ -66,4 +66,40 @@ test.describe('Shiny Movement rule fixes for v0.10.25', () => {
         });
         expect(reqs).toEqual([{ type: 'TemporaryBattleRequirement', battle: 'Plasma Shadow 1' }]);
     });
+
+    test('event-only dungeons (New Island) are detected, story dungeons are not', async () => {
+        const r = await page.evaluate(() => ({
+            newIsland: MapHelper.isEventOnlyDungeon('New Island'),
+            ceruleanCave: MapHelper.isEventOnlyDungeon('Cerulean Cave'),
+            victoryRoad: MapHelper.isEventOnlyDungeon('Victory Road'),
+        }));
+        expect(r).toEqual({ newIsland: true, ceruleanCave: false, victoryRoad: false });
+    });
+
+    test('Kanto counts as cleared without New Island, but not without Cerulean Cave', async () => {
+        const r = await page.evaluate(() => {
+            const sm = App.game.challenges.list.shinyMovement;
+            const was = sm.active();
+            const routeCompleted = RouteHelper.routeCompleted;
+            const dungeonCompleted = DungeonRunner.dungeonCompleted;
+            const alreadyCaught = App.game.party.alreadyCaughtPokemon;
+            let missing = 'New Island';
+            try {
+                sm.active(true);
+                RouteHelper.routeCompleted = () => true;
+                DungeonRunner.dungeonCompleted = (d) => d.name !== missing;
+                App.game.party.alreadyCaughtPokemon = () => true;
+                const withoutNewIsland = MapHelper.isRegionCleared(GameConstants.Region.kanto);
+                missing = 'Cerulean Cave';
+                const withoutCeruleanCave = MapHelper.isRegionCleared(GameConstants.Region.kanto);
+                return { withoutNewIsland, withoutCeruleanCave };
+            } finally {
+                RouteHelper.routeCompleted = routeCompleted;
+                DungeonRunner.dungeonCompleted = dungeonCompleted;
+                App.game.party.alreadyCaughtPokemon = alreadyCaught;
+                sm.active(was);
+            }
+        });
+        expect(r).toEqual({ withoutNewIsland: true, withoutCeruleanCave: false });
+    });
 });

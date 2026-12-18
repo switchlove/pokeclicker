@@ -426,6 +426,32 @@ MapHelper.ableToTravel = () =>
   (!App.game?.challenges.list.shinyMovement?.active() ||
     (App.game.party.caughtPokemon.every((pokemon) => pokemon.shiny) &&
       MapHelper.isRegionCleared(player.highestRegion())));
+// A dungeon whose town can only be entered during a special event (e.g. New Island,
+// "Mewtwo strikes back!") is optional: it must not block clearing a region.
+const requiresSpecialEvent = (req) => {
+  if (!req) {
+    return false;
+  }
+  if (req instanceof SpecialEventRequirement) {
+    return true;
+  }
+  // Another branch can satisfy the gate, so the event is not mandatory
+  if (req instanceof OneFromManyRequirement) {
+    return false;
+  }
+  if (req instanceof ChallengeRequirements) {
+    return req.originalRequirements.some(requiresSpecialEvent);
+  }
+  if (req instanceof ChallengeRequirement) {
+    return requiresSpecialEvent(req.originalRequirement);
+  }
+  if (req instanceof MultiRequirement) {
+    return req.requirements.some(requiresSpecialEvent);
+  }
+  return false;
+};
+MapHelper.isEventOnlyDungeon = (name) =>
+  (TownList[name]?.requirements ?? []).some(requiresSpecialEvent);
 MapHelper.isRegionCleared = (region) => {
   let check = true;
   for (let i = 0; check && i <= region; i++) {
@@ -439,7 +465,7 @@ MapHelper.isRegionCleared = (region) => {
         .filter(
           (d) =>
             (dungeonList[d].optionalParameters.dungeonRegionalDifficulty ??
-              0) <= region
+              0) <= region && !MapHelper.isEventOnlyDungeon(d)
         )
         ?.every((d) => DungeonRunner.dungeonCompleted(dungeonList[d], false)) &&
       RoamingPokemonList.list[i]
