@@ -18,6 +18,10 @@ const {
     clearFossil,
     countFilledHatcherySlots,
     getBreedingOpt,
+    setHatcheryFilter,
+    setHatcherySort,
+    resetHatcheryFilters,
+    getHatcheryPokemon,
 } = require('./_helpers');
 
 // autoBreed (src/acsrq/acsrq-bots/breedingBot.js) is an async function driven
@@ -243,6 +247,82 @@ test.describe('fossil mode — revive fossils via GenericDeal', () => {
 
         await tickBreedingBotOnce(page);
 
+        expect(await getBreedingOpt(page)).toBe('none');
+        expect(errors).toEqual([]);
+    });
+});
+
+test.describe('none mode — respects hatchery modal filters', () => {
+    let page;
+    let errors;
+
+    test.beforeAll(async ({ browser }) => {
+        page = await browser.newPage();
+        errors = consoleErrorCollector(page);
+        await enterBreedingContext(page);
+        await setBreedingBotEnabled(page, true);
+        await pauseBreedingBotInterval(page);
+        await setBreedingOpt(page, 'none');
+    });
+
+    test.afterEach(async () => { await resetHatcheryFilters(page); });
+
+    test.afterAll(async () => { await page.close(); });
+
+    test('shiny-only filter: only shiny Pokémon are added to the hatchery', async () => {
+        errors.length = 0;
+        await resetHatchery(page);
+        await setHatcheryFilter(page, 'breedingShinyFilter', 1);
+        const hasHatchableShiny = await page.evaluate(
+            () => App.game.party.caughtPokemon.some((p) => p.shiny && p.isHatchable()),
+        );
+
+        await tickBreedingBotOnce(page);
+
+        const added = await getHatcheryPokemon(page);
+        expect(added.length).toBe(hasHatchableShiny ? 1 : 0);
+        expect(added.every((p) => p.shiny)).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test('non-shiny filter + attack sort: adds the strongest non-shiny, never a shiny', async () => {
+        errors.length = 0;
+        await resetHatchery(page);
+        await setHatcheryFilter(page, 'breedingShinyFilter', 0);
+        await setHatcherySort(page, 2 /* SortOptions.attack */, true);
+
+        await tickBreedingBotOnce(page);
+
+        const added = await getHatcheryPokemon(page);
+        expect(added.length).toBe(1);
+        expect(added[0].shiny).toBe(false);
+        const strongerExists = await page.evaluate((atk) => App.game.party.caughtPokemon
+            .some((p) => !p.shiny && p.isHatchable() && p.attack > atk), added[0].attack);
+        expect(strongerExists).toBe(false);
+        expect(errors).toEqual([]);
+    });
+
+    test('region filter: only Pokémon native to the selected region are added', async () => {
+        errors.length = 0;
+        await resetHatchery(page);
+        await setHatcheryFilter(page, 'breedingRegionFilter', 1 << 0 /* Kanto */);
+
+        await tickBreedingBotOnce(page);
+
+        const added = await getHatcheryPokemon(page);
+        expect(added.length).toBe(1);
+        expect(added[0].region).toBe(0);
+        expect(errors).toEqual([]);
+    });
+
+    test('a filter that matches nothing adds nothing and leaves none mode on', async () => {
+        errors.length = 0;
+        await resetHatchery(page);
+        await setHatcheryFilter(page, 'breedingIDFilter', 99999);
+
+        await tickBreedingBotOnce(page);
+
+        expect(await countFilledHatcherySlots(page)).toBe(0);
         expect(await getBreedingOpt(page)).toBe('none');
         expect(errors).toEqual([]);
     });
