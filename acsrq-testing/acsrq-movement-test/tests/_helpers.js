@@ -7,8 +7,9 @@
 //   not even started), so a place's other requirements may be unmet for unrelated reasons.
 //
 // A gate is the ACSRQ requirement a rule adds to a place, found by its key:
-//   DungeonShinyRequirement  key "dungeon(<name>)"      reads DungeonRunner.dungeonCompleted(dungeon, true)
-//   RouteShinyRequirement    key "route(<region>,<n>)"  reads RouteHelper.routeCompleted(n, region, true)
+//   DungeonShinyRequirement  key "dungeon(<name>)"      reads MapHelper.dungeonCleared(dungeon, true)
+//   RouteShinyRequirement    key "route(<region>,<n>)"  reads MapHelper.routeCleared(n, region, true)
+// (both ignore event-only Pokémon, see MapHelper.isEventOnlyPokemon)
 // The prerequisite is made shiny / not shiny by stubbing those functions, and its clear/kill
 // statistic is raised temporarily so the vanilla part of the requirement passes. Everything is
 // restored before returning.
@@ -39,16 +40,16 @@ function checkGate({ target, prereq }) {
     let key;
     let stat;
     let stub;
-    const origDungeon = DungeonRunner.dungeonCompleted;
-    const origRoute = RouteHelper.routeCompleted;
+    const origDungeon = MapHelper.dungeonCleared;
+    const origRoute = MapHelper.routeCleared;
     if (prereq.dungeon) {
         const d = dungeonList[prereq.dungeon];
         if (!d) throw new Error(`No such dungeon: ${prereq.dungeon}`);
         key = `dungeon(${prereq.dungeon})`;
         stat = { obs: App.game.statistics.dungeonsCleared[C.getDungeonIndex(prereq.dungeon)], need: 1 };
         stub = (shiny) => {
-            DungeonRunner.dungeonCompleted = (dungeon, includeShiny, ...rest) => (includeShiny && dungeon === d
-                ? shiny : origDungeon.call(DungeonRunner, dungeon, includeShiny, ...rest));
+            MapHelper.dungeonCleared = (dungeon, includeShiny, ...rest) => (includeShiny && dungeon === d
+                ? shiny : origDungeon(dungeon, includeShiny, ...rest));
         };
     } else {
         const region = C.Region[prereq.route[0]];
@@ -56,8 +57,8 @@ function checkGate({ target, prereq }) {
         key = `route(${region},${number})`;
         stat = { obs: App.game.statistics.routeKills[region][number], need: C.ROUTE_KILLS_NEEDED };
         stub = (shiny) => {
-            RouteHelper.routeCompleted = (route, reg, includeShiny, ...rest) => (includeShiny && route === number && reg === region
-                ? shiny : origRoute.call(RouteHelper, route, reg, includeShiny, ...rest));
+            MapHelper.routeCleared = (route, reg, includeShiny, ...rest) => (includeShiny && route === number && reg === region
+                ? shiny : origRoute(route, reg, includeShiny, ...rest));
         };
     }
     const statBefore = stat.obs();
@@ -81,8 +82,8 @@ function checkGate({ target, prereq }) {
             result.vanilla = gate.isCompleted();
         }
     } finally {
-        DungeonRunner.dungeonCompleted = origDungeon;
-        RouteHelper.routeCompleted = origRoute;
+        MapHelper.dungeonCleared = origDungeon;
+        MapHelper.routeCleared = origRoute;
         if (stat.obs() !== statBefore) stat.obs(statBefore);
         sm.active(wasActive);
     }
