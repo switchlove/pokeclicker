@@ -16,7 +16,6 @@ window.addEventListener('load', () => {
         Settings.add(new BooleanSetting('disEvent', 'Disable special events', false));
         Settings.add(new BooleanSetting('noWander', 'Hide normal Wander log entries', false));
         Settings.add(new BooleanSetting('showShiny', 'Show needed shinies', false));
-        Settings.add(new BooleanSetting('showLoot', 'Show possible dungeon loot', false));
         Settings.add(new BooleanSetting('trackPhases', 'Track shiny phases and display below', false));
         Settings.add(new Setting('phaseCount', 'phaseCount', [], 100));
         //#endregion
@@ -344,7 +343,6 @@ window.addEventListener('load', () => {
                     'UI', [
                         acsrqSettings.Template('BooleanSettingTemplate', 'hideNoti'),
                         acsrqSettings.Number('botCompleteNotifyDuration'),
-                        acsrqSettings.Template('BooleanSettingTemplate', 'showLoot'),
                         acsrqSettings.Template('BooleanSettingTemplate', 'showShiny'),
                         acsrqSettings.Template('BooleanSettingTemplate', 'noWander'),
                     ]),
@@ -487,16 +485,12 @@ window.addEventListener('load', () => {
         // reference `acsrqFooter.*` and are evaluated by Knockout in global scope.
         window.acsrqFooter = function () {
             $('#battleContainer')[0].insertAdjacentHTML('beforeend', `
-        <div class="card-footer p-0" data-bind="visible: acsrqFooter.showLoot() || acsrqFooter.showShiny()">
+        <div class="card-footer p-0" data-bind="visible: acsrqFooter.showShiny()">
             <table width="100%" class="table table-sm m-0">
                 <colgroup>
                     <col width="40%">
                 </colgroup>
                 <tbody>
-                    <tr data-bind="visible: acsrqFooter.showLoot">
-                        <td>Possible Loot</td>
-                        <td data-bind="text: acsrqFooter.missingLoot"></td>
-                    </tr>
                     <tr data-bind="visible: acsrqFooter.showShiny">
                         <td>Needed Shiny</td>
                         <td data-bind="html: acsrqFooter.missingShinies"></td>
@@ -508,23 +502,11 @@ window.addEventListener('load', () => {
             ko.applyBindings(App.game, $('#battleContainer')[0].lastElementChild);
         };
 
-        acsrqFooter.showLoot = ko.pureComputed(() => Settings.getSetting('showLoot').observableValue() && !player?.route && player?.town?.dungeon);
         acsrqFooter.showShiny = ko.pureComputed(() => Settings.getSetting('showShiny').observableValue() && (
             player?.route || //is route
             player?.town?.dungeon || //is dungeon
             player.town.content.some(content => content instanceof Shop && content.items.some(item => item instanceof PokemonItem)) //does town have shop
         ));
-
-        acsrqFooter.missingLoot = ko.pureComputed(() => {
-            const dungeon = player.town.dungeon;
-            let loots = [];
-
-            for (let key in dungeon?.lootTable) {
-                loots.push(...dungeon.lootTable[key].map(({loot}) => GameConstants.humanifyString(loot)));
-            }
-
-            return [...new Set(loots)].join(', ');
-        });
 
         acsrqFooter.missingShinies = ko.pureComputed(() => {
             const town = player.town;

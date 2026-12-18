@@ -117,4 +117,68 @@ test.describe('Chest-rush prioritization (findAccessibleChest)', () => {
         expect({ x: pos.x, y: pos.y }).toEqual({ x: up.x, y: up.y });
         expect({ x: pos.x, y: pos.y }).not.toEqual({ x: left.x, y: left.y });
     });
+    test('chest-rush walks toward a visible eligible chest that is too far away to reach in one move', async () => {
+        const { start, up, right } = await buildLayout({ chestTier: 'common' });
+        const chest = await page.evaluate(({ start }) => {
+            const board = DungeonRunner.map.board()[start.floor];
+            // Only one chest on the floor: two tiles to the right of the start
+            board.flat().forEach((tile) => {
+                if (tile.type() === GameConstants.DungeonTileType.chest) {
+                    tile.type(GameConstants.DungeonTileType.empty);
+                }
+            });
+            const tile = board[start.y][start.x + 2];
+            tile.type(GameConstants.DungeonTileType.chest);
+            tile.metadata = { tier: 'common', loot: { loot: 'Pokeball' } };
+            tile.isVisible = true;
+            return { x: start.x + 2, y: start.y, floor: start.floor };
+        }, { start });
+        await setDungeonSetting(page, 'chestRush', true);
+        await setDungeonSetting(page, 'chestCollect', true);
+        await setDungeonSetting(page, 'chestQualityTiers', ['common', 'rare', 'epic', 'legendary', 'mythic']);
+        await setDungeonSetting(page, 'chestLimitOpts', 'chestLimitCount');
+        await setDungeonSetting(page, 'maxChests', 100);
+
+        await tickDungeonBotOnce(page);
+
+        let pos = await page.evaluate(() => DungeonRunner.map.playerPosition());
+        expect({ x: pos.x, y: pos.y }).toEqual({ x: right.x, y: right.y });
+        expect({ x: pos.x, y: pos.y }).not.toEqual({ x: up.x, y: up.y });
+
+        await tickDungeonBotOnce(page);
+        pos = await page.evaluate(() => DungeonRunner.map.playerPosition());
+        expect({ x: pos.x, y: pos.y }).toEqual({ x: chest.x, y: chest.y });
+    });
+
+    test('once every chest is revealed and none is eligible, chest-rush stops exploring and heads for the boss', async () => {
+        const { start, up, left } = await buildLayout({ chestTier: 'mythic' });
+        const boss = await page.evaluate(({ start }) => {
+            const board = DungeonRunner.map.board()[start.floor];
+            board.flat().forEach((tile) => {
+                if (tile.type() === GameConstants.DungeonTileType.boss || tile.type() === GameConstants.DungeonTileType.ladder) {
+                    tile.type(GameConstants.DungeonTileType.empty);
+                }
+                if (tile.type() === GameConstants.DungeonTileType.chest) {
+                    tile.metadata = { tier: 'mythic', loot: { loot: 'Pokeball' } };
+                }
+            });
+            // Boss in the start row's far-left corner: scan-order exploration would go up first instead
+            board[start.y][0].type(GameConstants.DungeonTileType.boss);
+            DungeonRunner.map.showAllTiles();
+            return { x: 0, y: start.y, floor: start.floor };
+        }, { start });
+        await setDungeonSetting(page, 'botRush', false);
+        await setDungeonSetting(page, 'chestRush', true);
+        await setDungeonSetting(page, 'chestCollect', true);
+        await setDungeonSetting(page, 'chestQualityTiers', ['common']);
+        await setDungeonSetting(page, 'chestLimitOpts', 'chestLimitCount');
+        await setDungeonSetting(page, 'maxChests', 100);
+
+        await tickDungeonBotOnce(page);
+
+        const pos = await page.evaluate(() => DungeonRunner.map.playerPosition());
+        expect({ x: pos.x, y: pos.y }).not.toEqual({ x: up.x, y: up.y });
+        expect({ x: pos.x, y: pos.y }).toEqual({ x: left.x, y: left.y });
+        expect(await page.evaluate(() => dungeonBot.boss)).toMatchObject(boss);
+    });
 });

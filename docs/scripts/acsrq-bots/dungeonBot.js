@@ -4,8 +4,9 @@ window.addEventListener('load', () => {
     // Reset boss position
     const initializeDungeon = DungeonRunner.initializeDungeon;
     DungeonRunner.initializeDungeon = function (dungeon) {
-        initializeDungeon.call(this, dungeon);
+        const result = initializeDungeon.call(this, dungeon);
         dungeonBot.boss = undefined;
+        return result;
     };
 });
 
@@ -14,7 +15,10 @@ function dungeonBot() {
         return;
     }
 
-    if (player.town instanceof DungeonTown && dungeonBot.stopConditionMet()) {
+    //Stop once the stop condition is met - but never mid-run: a run in progress is always finished first
+    if (player.town instanceof DungeonTown
+        && App.game.gameState != GameConstants.GameState.dungeon
+        && dungeonBot.stopConditionMet()) {
         clickEngagedD = false;
         Settings.setSettingByName('botstate.dungeon', false);
         notifyBotComplete('Dungeon');
@@ -25,14 +29,18 @@ function dungeonBot() {
         return;
     }
 
-    //Start dungeon if needed - by clicking on the button
+    //Start dungeon if needed. Called directly rather than by clicking a button: towns that also
+    //host a temporary battle have more than one green button, and clicking them all starts the fight too
     if (App.game.gameState == GameConstants.GameState.town) {
-        $('#townView button.btn-success')?.click();
         dungeonBot.boss = undefined;
+        if (DungeonRunner.canStartDungeon(player.town.dungeon)) {
+            DungeonRunner.initializeDungeon(player.town.dungeon);
+        }
         return;
     }
 
-    if (!DungeonRunner.map) {
+    //Only drive the map while actually in the dungeon (not in a temporary battle, gym, etc.)
+    if (App.game.gameState != GameConstants.GameState.dungeon || !DungeonRunner.map) {
         return;
     }
 
@@ -42,7 +50,10 @@ function dungeonBot() {
     }
 
     const playerPos = DungeonRunner.map.playerPosition();
-    const max = DungeonRunner.map.floorSizes[playerPos.floor] - 1;
+    const floor = playerPos.floor;
+
+    //Remember the boss/ladder as soon as it can be seen (flash of any level, chest reveals, etc.)
+    dungeonBot.findVisibleBoss(floor);
 
     //Tiles interaction
     switch (DungeonRunner.currentTileType()()) {
@@ -62,57 +73,35 @@ function dungeonBot() {
             break;
     }
 
-    //Chest rush - prioritize moving to known, eligible, accessible chests
-    if (Settings.getSetting('chestRush').value
+    //Chest rush - prioritize moving to known, eligible chests
+    const chestRushActive = Settings.getSetting('chestRush').value
         && Settings.getSetting('chestCollect').value
-        && DungeonRunner.chestsOpened() < dungeonBot.chestLimit()) {
-        const target = dungeonBot.findAccessibleChest(playerPos.floor);
-        if (target) {
-            return DungeonRunner.map.moveToTile(target);
+        && DungeonRunner.chestsOpened() < dungeonBot.chestLimit();
+    if (chestRushActive) {
+        const target = dungeonBot.findAccessibleChest(floor) ?? dungeonBot.findVisibleChest(floor);
+        if (target && dungeonBot.stepToward(target)) {
+            return;
         }
     }
 
-    //handle flash for boss rush
-    if (DungeonRunner.map.flash && Settings.getSetting('botRush').value) {
-        if (playerPos.y > 0 &&
-            (DungeonRunner.map.board()[playerPos.floor][playerPos.y - 1][playerPos.x].type() == GameConstants.DungeonTileType.boss
-                || DungeonRunner.map.board()[playerPos.floor][playerPos.y - 1][playerPos.x].type() == GameConstants.DungeonTileType.ladder)) {
-            return DungeonRunner.map.moveUp();
-        }
-        if (playerPos.x > 0 &&
-            (DungeonRunner.map.board()[playerPos.floor][playerPos.y][playerPos.x - 1].type() == GameConstants.DungeonTileType.boss
-                || DungeonRunner.map.board()[playerPos.floor][playerPos.y][playerPos.x - 1].type() == GameConstants.DungeonTileType.ladder)) {
-            return DungeonRunner.map.moveLeft();
-        }
-        if (playerPos.x < max &&
-            (DungeonRunner.map.board()[playerPos.floor][playerPos.y][playerPos.x + 1].type() == GameConstants.DungeonTileType.boss
-                || DungeonRunner.map.board()[playerPos.floor][playerPos.y][playerPos.x + 1].type() == GameConstants.DungeonTileType.ladder)) {
-            return DungeonRunner.map.moveRight();
-        }
-    }
-
-    //Go to boss tile once everything is finished (or boss rush was enabled after the boss tile was found, or chest rush has collected its share of chests)
+    //Go to boss tile once everything is finished (or boss rush is enabled, or chest rush has nothing left to do)
     const chestRushDone = Settings.getSetting('chestRush').value
-        && (!Settings.getSetting('chestCollect').value || DungeonRunner.chestsOpened() >= dungeonBot.chestLimit());
-    if (dungeonBot.boss?.floor == playerPos.floor && (Settings.getSetting('botRush').value || chestRushDone || DungeonRunner.map.isFloorComplete())) {
+        && (!chestRushActive || dungeonBot.noChestsLeftToFind(floor));
+    if (dungeonBot.boss?.floor == floor && (Settings.getSetting('botRush').value || chestRushDone || DungeonRunner.map.isFloorComplete())) {
         if (DungeonRunner.map.hasAccessToTile(dungeonBot.boss)) {
-            DungeonRunner.map.moveToTile(dungeonBot.boss);
+            dungeonBot.move(dungeonBot.boss);
             return DungeonRunner.handleInteraction();
         }
-
-        for (let y = dungeonBot.boss.y; y <= max; y++) {
-            let pos = { x: dungeonBot.boss.x, y, floor: playerPos.floor };
-            if (DungeonRunner.map.hasAccessToTile(pos)) {
-                return DungeonRunner.map.moveToTile(pos);
-            }
+        if (dungeonBot.stepToward(dungeonBot.boss)) {
+            return;
         }
     }
 
     //Movement algorythme - move to any accessible, unvisited tile
     if (!DungeonRunner.map.isFloorComplete()) {
-        const target = dungeonBot.findAccessibleTile(playerPos.floor);
+        const target = dungeonBot.findAccessibleTile(floor);
         if (target) {
-            return DungeonRunner.map.moveToTile(target);
+            return dungeonBot.move(target);
         }
     }
 }
@@ -120,6 +109,76 @@ function dungeonBot() {
 DungeonMap.prototype.isFloorComplete = function () {
     return this.board()[this.playerPosition().floor].every(row => row.every(tile => tile.isVisited));
 };
+
+//Move like a player would: flag the move so the dungeon timer ticks (DungeonRunner.tick only counts down after playerMoved)
+dungeonBot.move = function (point) {
+    if (DungeonRunner.map.moveToTile(point)) {
+        DungeonRunner.map.playerMoved(true);
+        return true;
+    }
+    return false;
+};
+
+//Take one step along the cheapest path to the target: walking over visited tiles is free, so this
+//moves to the first unvisited tile on that path (always accessible, since the tile before it is visited)
+dungeonBot.stepToward = function (target) {
+    if (DungeonRunner.map.hasAccessToTile(target)) {
+        return dungeonBot.move(target);
+    }
+    const path = dungeonBot.findPath(target);
+    const next = path.find(p => !DungeonRunner.map.board()[p.floor][p.y][p.x].isVisited);
+    return next ? dungeonBot.move(next) : false;
+};
+
+//Cheapest path (excluding the start) from the player to the target on the player's floor.
+//Visited tiles cost nothing; unvisited ones cost a step, and visible enemies cost more to avoid needless fights.
+dungeonBot.findPath = function (target) {
+    const start = DungeonRunner.map.playerPosition();
+    const board = DungeonRunner.map.board()[start.floor];
+    const size = board.length;
+    const key = (x, y) => y * size + x;
+    const dist = new Array(size * size).fill(Infinity);
+    const from = new Array(size * size).fill(-1);
+    const done = new Array(size * size).fill(false);
+    dist[key(start.x, start.y)] = 0;
+
+    for (;;) {
+        let current = -1;
+        for (let i = 0; i < dist.length; i++) {
+            if (!done[i] && dist[i] < Infinity && (current < 0 || dist[i] < dist[current])) {
+                current = i;
+            }
+        }
+        if (current < 0 || current == key(target.x, target.y)) {
+            break;
+        }
+        done[current] = true;
+        const cx = current % size;
+        const cy = Math.floor(current / size);
+        for (const [nx, ny] of [[cx, cy - 1], [cx - 1, cy], [cx + 1, cy], [cx, cy + 1]]) {
+            if (nx < 0 || ny < 0 || nx >= size || ny >= size) {
+                continue;
+            }
+            const tile = board[ny][nx];
+            const cost = tile.isVisited ? 0
+                : tile.isVisible && tile.type() == GameConstants.DungeonTileType.enemy ? 5
+                    : 1;
+            const n = key(nx, ny);
+            if (dist[current] + cost < dist[n]) {
+                dist[n] = dist[current] + cost;
+                from[n] = current;
+            }
+        }
+    }
+
+    const path = [];
+    for (let k = key(target.x, target.y); k >= 0 && k != key(start.x, start.y); k = from[k]) {
+        path.unshift({ x: k % size, y: Math.floor(k / size), floor: start.floor });
+    }
+    return path[0] && dungeonBot.isNextTo(path[0], start) ? path : [];
+};
+
+dungeonBot.isNextTo = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) == 1;
 
 //Number of chests the bot should open, based on the chest limit type (count or percent of floor total)
 dungeonBot.chestLimit = function () {
@@ -129,17 +188,62 @@ dungeonBot.chestLimit = function () {
     return Settings.getSetting('maxChests').value;
 };
 
+dungeonBot.isEligibleChest = function (tile) {
+    return tile.type() == GameConstants.DungeonTileType.chest
+        && Settings.getSetting('chestQualityTiers').value.includes(tile.metadata.tier);
+};
+
 //Find the first unopened, quality-eligible, accessible chest on the given floor
 dungeonBot.findAccessibleChest = function (floor) {
-    const tiers = Settings.getSetting('chestQualityTiers').value;
+    const board = DungeonRunner.map.board()[floor];
+    for (let y = 0; y < board.length; y++) {
+        for (let x = 0; x < board[y].length; x++) {
+            if (dungeonBot.isEligibleChest(board[y][x]) && DungeonRunner.map.hasAccessToTile({ x, y, floor })) {
+                return { x, y, floor };
+            }
+        }
+    }
+    return undefined;
+};
+
+//Find the closest visible, quality-eligible chest on the given floor that can't be reached in one move yet
+dungeonBot.findVisibleChest = function (floor) {
+    const pos = DungeonRunner.map.playerPosition();
+    const board = DungeonRunner.map.board()[floor];
+    let best;
+    let bestDistance = Infinity;
+    for (let y = 0; y < board.length; y++) {
+        for (let x = 0; x < board[y].length; x++) {
+            const distance = Math.abs(x - pos.x) + Math.abs(y - pos.y);
+            if (board[y][x].isVisible && dungeonBot.isEligibleChest(board[y][x]) && distance < bestDistance) {
+                best = { x, y, floor };
+                bestDistance = distance;
+            }
+        }
+    }
+    return best;
+};
+
+//True once every chest on the floor has been revealed (by flash, chest reveal or exploring) and none of them is still eligible,
+//so exploring further can't turn up another chest worth opening
+dungeonBot.noChestsLeftToFind = function (floor) {
+    const chests = DungeonRunner.map.board()[floor].flat().filter(tile => tile.type() == GameConstants.DungeonTileType.chest);
+    return chests.every(tile => tile.isVisible) && !chests.some(dungeonBot.isEligibleChest);
+};
+
+//Bookmark the boss/ladder tile if it is visible on the given floor (each floor has only one, so an existing bookmark is kept)
+dungeonBot.findVisibleBoss = function (floor) {
+    if (dungeonBot.boss?.floor == floor) {
+        return dungeonBot.boss;
+    }
     const board = DungeonRunner.map.board()[floor];
     for (let y = 0; y < board.length; y++) {
         for (let x = 0; x < board[y].length; x++) {
             const tile = board[y][x];
-            if (tile.type() == GameConstants.DungeonTileType.chest
-                && tiers.includes(tile.metadata.tier)
-                && DungeonRunner.map.hasAccessToTile({ x, y, floor })) {
-                return { x, y, floor };
+            if (tile.isVisible
+                && (tile.type() == GameConstants.DungeonTileType.boss || tile.type() == GameConstants.DungeonTileType.ladder)) {
+                dungeonBot.boss = { x, y, floor };
+                return dungeonBot.boss;
             }
         }
     }
