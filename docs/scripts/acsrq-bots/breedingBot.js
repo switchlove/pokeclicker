@@ -37,21 +37,14 @@ async function autoBreed() {
     }
     if (App.game.breeding.hasFreeEggSlot() == true) {
         if (Settings.getSetting('breedingOpts').observableValue() == 'none' || Settings.getSetting('breedingOpts').observableValue() == 'attack') {
-            PartyController.hatcherySortedList = [...App.game.party.caughtPokemon];
+            const attackMode = Settings.getSetting('breedingOpts').observableValue() == 'attack';
+            const breedAtk = Settings.getSetting('minBreedAttack').observableValue();
             const region = App.game.challenges.list.regionalAttackDebuff.active() ? Settings.getSetting('breedingRegionalAttackDebuffSetting').observableValue() : -1;
-            let sortededHatcheryList = PartyController.hatcherySortedList.sort(PartyController.compareBy(Settings.getSetting('hatcherySort').observableValue(), Settings.getSetting('hatcherySortDirection').observableValue(), region));
-            let filteredEggList = sortededHatcheryList.filter(partyPokemon => {
-                if (!partyPokemon.isHatchable()) {
-                    return false;
-                }
-                if (Settings.getSetting('breedingOpts').observableValue() == 'attack') {
-                    var breedAtk = Settings.getSetting('minBreedAttack').observableValue();
-                    if (partyPokemon._attack() > breedAtk) {
-                        return false;
-                    }
-                }
-                return true;
-            });
+            // isHatchableFiltered() = isHatchable() && matchesHatcheryFilters(), so the bot
+            // respects the hatchery modal's filters (shiny, region, type, category, ...).
+            const filteredEggList = App.game.party.caughtPokemon
+                .filter((partyPokemon) => partyPokemon.isHatchableFiltered() && !(attackMode && partyPokemon._attack() > breedAtk))
+                .sort(PartyController.compareBy(Settings.getSetting('hatcherySort').observableValue(), Settings.getSetting('hatcherySortDirection').observableValue(), region));
             [3, 2, 1, 0].forEach((index) => App.game.breeding.hatchPokemonEgg(index));
             if (filteredEggList[0] != undefined) {
                 App.game.breeding.addPokemonToHatchery(filteredEggList[0]);
