@@ -58,15 +58,6 @@ window.addEventListener('load', () => {
         }, 500);
     }, 1000);
 
-    //#region PreventAutoSave
-    /*Game.prototype.save = function () {
-        player._lastSeen = Date.now();
-        if (!Settings.getSetting('disableSave').value) {
-            Save.store(player);
-        }
-    };*/
-    //#endregion
-
     setInterval(() => {
         const noWanderSetting = Settings.getSetting('noWander');
         if (noWanderSetting && noWanderSetting.observableValue() == true) {

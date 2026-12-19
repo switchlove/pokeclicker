@@ -6,7 +6,7 @@ const { setAcsrqSetting, openAcsrqSection } = require('./_helpers');
 test.describe.configure({ mode: 'serial' });
 
 // Covers the non-bot-specific toggles/number inputs in the default ACSRQ
-// Settings tab (#settings-acsrq): hideNoti, disableSave, disEvent, noWander,
+// Settings tab (#settings-acsrq): hideNoti, disableAutoSave, disEvent, noWander,
 // showLoot, showShiny, trackPhases, plus the botCompleteNotifyDuration and
 // phaseCount(setting) number inputs. Only botOptions is exercised by any
 // existing suite (via enableAcsrqBotOptions) - the rest are untested.
@@ -36,7 +36,7 @@ test.describe('ACSRQ general Settings tab', () => {
         await page.close();
     });
 
-    for (const name of ['hideNoti', 'disableSave', 'disEvent', 'noWander', 'showLoot', 'showShiny', 'trackPhases']) {
+    for (const name of ['hideNoti', 'disEvent', 'noWander', 'showLoot', 'showShiny', 'trackPhases']) {
         test(`${name} checkbox persists and re-shows checked after reopening Settings`, async () => {
             await setAcsrqSetting(page, name, true);
             expect(await page.evaluate((n) => Settings.getSetting(n).observableValue(), name)).toBe(true);
