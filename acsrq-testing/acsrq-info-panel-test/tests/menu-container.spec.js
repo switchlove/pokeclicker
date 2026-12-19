@@ -1,5 +1,5 @@
 const { test, expect } = require('../../acsrq-shared/test');
-const { loadGame, enableAcsrqBotOptions, closeSettings, consoleErrorCollector } = require('../../acsrq-shared/acsrq-helpers');
+const { loadGame, enableAcsrqBotOptions, closeSettings, reloadAndContinue, consoleErrorCollector } = require('../../acsrq-shared/acsrq-helpers');
 const { setAcsrqSetting } = require('./_helpers');
 
 
@@ -29,11 +29,14 @@ test.describe('ACSRQ sidebar (Menu) container', () => {
         await page.close();
     });
 
-    test('is inserted immediately after the pokeball selector', async () => {
-        const followsPokeballSelector = await page.evaluate(
-            () => document.getElementById('pokeballSelector')?.nextElementSibling?.id === 'acsrqContainer',
-        );
-        expect(followsPokeballSelector).toBe(true);
+    // The shared save.txt fixture has the box saved at the top of the right
+    // column (modules.right-column = 'acsrqContainer|breedingDisplay').
+    test('is placed where the save\'s module order puts it', async () => {
+        const placement = await page.evaluate(() => {
+            const container = document.getElementById('acsrqContainer');
+            return { column: container?.parentNode?.id, next: container?.nextElementSibling?.id };
+        });
+        expect(placement).toEqual({ column: 'right-column', next: 'breedingDisplay' });
     });
 
     test('Scripts section is hidden until botOptions is enabled, and re-hides when disabled', async () => {
@@ -69,6 +72,60 @@ test.describe('ACSRQ sidebar (Menu) container', () => {
         await expect(page.locator('#settingsModal')).toBeVisible();
         await expect(page.locator('#settings-acsrq')).toBeVisible();
         await closeSettings(page);
+    });
+
+    // The game re-sorts its cards from the saved modules.<column> orders in
+    // SortModules(), during Save.load() - before acsrqInfo() creates the box -
+    // so acsrq-ui.js has to move the box itself once it exists.
+    test('keeps a saved position in another column across a reload', async () => {
+        const target = await page.evaluate(() => {
+            const container = document.getElementById('acsrqContainer');
+            const from = container.parentNode;
+            const to = document.getElementById(from.id === 'right-column' ? 'left-column' : 'right-column');
+            const ids = (el) => [...el.children].filter((c) => c.matches('.card.sortable') && c.id).map((c) => c.id);
+
+            const toIds = ids(to);
+            const anchor = toIds[0];
+            // Same thing Sortable's store writes after a drag: the box after
+            // the first card of the other column.
+            Settings.setSettingByName(`modules.${to.id}`, [anchor, container.id, ...toIds.slice(1)].join('|'));
+            Settings.setSettingByName(`modules.${from.id}`, ids(from).filter((id) => id !== container.id).join('|'));
+            Save.store(player);
+            return { column: to.id, anchor };
+        });
+        expect(target.anchor).toBeTruthy();
+
+        await reloadAndContinue(page);
+        errors.length = 0;
+
+        const placement = await page.evaluate(() => {
+            const container = document.getElementById('acsrqContainer');
+            return {
+                column: container?.parentNode?.id,
+                previous: container?.previousElementSibling?.id,
+                afterPokeballs: document.getElementById('pokeballSelector')?.nextElementSibling?.id === 'acsrqContainer',
+            };
+        });
+        expect(placement.column).toBe(target.column);
+        expect(placement.previous).toBe(target.anchor);
+        expect(placement.afterPokeballs).toBe(false);
+    });
+
+    test('with no saved position, is inserted immediately after the pokeball selector', async () => {
+        await page.evaluate(() => {
+            Settings.list
+                .filter((setting) => setting.name.startsWith('modules.'))
+                .forEach((setting) => setting.set(String(setting.value || '').split('|').filter((id) => id && id !== 'acsrqContainer').join('|')));
+            Save.store(player);
+        });
+
+        await reloadAndContinue(page);
+        errors.length = 0;
+
+        const followsPokeballSelector = await page.evaluate(
+            () => document.getElementById('pokeballSelector')?.nextElementSibling?.id === 'acsrqContainer',
+        );
+        expect(followsPokeballSelector).toBe(true);
     });
 
     test('no console errors were raised', async () => {
