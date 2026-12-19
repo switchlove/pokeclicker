@@ -140,12 +140,13 @@ test.describe('Boss-rush prioritization and the dungeonBot.boss bookmark', () =>
         expect(await page.evaluate(() => dungeonBot.boss)).toBeUndefined();
     });
 
-    test('with flash and botRush enabled, the bot moves directly toward an adjacent boss tile ahead of a closer-in-scan-order plain tile', async () => {
+    test('with botRush enabled, the bot moves directly toward a visible adjacent boss tile ahead of a closer-in-scan-order plain tile', async () => {
         const { up, left } = await buildBossLayout({ type: 'boss', at: 'left' });
         await setDungeonSetting(page, 'botRush', true);
         await setDungeonSetting(page, 'chestRush', false);
         await setDungeonSetting(page, 'chestCollect', false);
-        await page.evaluate(() => { DungeonRunner.map.flash = { apply: () => {} }; });
+        // Flash reveals the boss by marking its tile visible
+        await page.evaluate((p) => { DungeonRunner.map.board()[p.floor][p.y][p.x].isVisible = true; }, left);
 
         await tickDungeonBotOnce(page);
 
@@ -154,17 +155,91 @@ test.describe('Boss-rush prioritization and the dungeonBot.boss bookmark', () =>
         expect({ x: pos.x, y: pos.y }).not.toEqual({ x: up.x, y: up.y });
     });
 
-    test('without botRush, the flash shortcut does not apply and the bot uses plain scan-order exploration instead', async () => {
+    test('without botRush, a visible boss does not change course and the bot uses plain scan-order exploration instead', async () => {
         const { up, left } = await buildBossLayout({ type: 'boss', at: 'left' });
         await setDungeonSetting(page, 'botRush', false);
         await setDungeonSetting(page, 'chestRush', false);
         await setDungeonSetting(page, 'chestCollect', false);
-        await page.evaluate(() => { DungeonRunner.map.flash = { apply: () => {} }; });
+        await page.evaluate((p) => { DungeonRunner.map.board()[p.floor][p.y][p.x].isVisible = true; }, left);
 
         await tickDungeonBotOnce(page);
 
         const pos = await page.evaluate(() => DungeonRunner.map.playerPosition());
         expect({ x: pos.x, y: pos.y }).toEqual({ x: up.x, y: up.y });
         expect({ x: pos.x, y: pos.y }).not.toEqual({ x: left.x, y: left.y });
+    });
+    // Puts the boss in the top-left corner (as far from the bottom-middle
+    // start as the floor allows) and clears every other boss/ladder tile, so
+    // the bot has to walk several tiles to reach it.
+    async function placeFarBoss({ visible }) {
+        return page.evaluate((visible) => {
+            const floor = DungeonRunner.map.playerPosition().floor;
+            const board = DungeonRunner.map.board()[floor];
+            board.flat().forEach((tile) => {
+                if (tile.type() === GameConstants.DungeonTileType.boss || tile.type() === GameConstants.DungeonTileType.ladder) {
+                    tile.type(GameConstants.DungeonTileType.empty);
+                }
+            });
+            board[0][0].type(GameConstants.DungeonTileType.boss);
+            board[0][0].isVisible = visible;
+            return { x: 0, y: 0, floor };
+        }, visible);
+    }
+
+    const distanceTo = (target) => page.evaluate((t) => {
+        const pos = DungeonRunner.map.playerPosition();
+        return Math.abs(pos.x - t.x) + Math.abs(pos.y - t.y);
+    }, target);
+
+    test('with botRush enabled, a boss seen from several tiles away is bookmarked and walked to directly, one tile closer every tick', async () => {
+        const boss = await placeFarBoss({ visible: true });
+        await setDungeonSetting(page, 'botRush', true);
+        await setDungeonSetting(page, 'chestRush', false);
+        await setDungeonSetting(page, 'chestCollect', false);
+
+        let distance = await distanceTo(boss);
+        expect(distance).toBeGreaterThan(1);
+        while (distance > 0) {
+            await tickDungeonBotOnce(page);
+            const next = await distanceTo(boss);
+            expect(next).toBe(distance - 1);
+            distance = next;
+        }
+        expect(await page.evaluate(() => dungeonBot.boss)).toMatchObject(boss);
+    });
+
+    test('a boss tile that has not been seen yet is not used for boss rush', async () => {
+        await placeFarBoss({ visible: false });
+        await setDungeonSetting(page, 'botRush', true);
+        await setDungeonSetting(page, 'chestRush', false);
+        await setDungeonSetting(page, 'chestCollect', false);
+
+        await tickDungeonBotOnce(page);
+        expect(await page.evaluate(() => dungeonBot.boss)).toBeUndefined();
+    });
+
+    test('a higher flash tier that reveals the boss two tiles away is picked up by boss rush', async () => {
+        const { up } = await buildBossLayout({ type: 'boss', at: 'left' });
+        const target = await page.evaluate(({ up }) => {
+            const board = DungeonRunner.map.board()[up.floor];
+            // Clear the layout's boss and put it two tiles straight up instead
+            board.flat().forEach((tile) => {
+                if (tile.type() === GameConstants.DungeonTileType.boss) {
+                    tile.type(GameConstants.DungeonTileType.empty);
+                }
+            });
+            board[up.y - 1][up.x].type(GameConstants.DungeonTileType.boss);
+            // Real tier 3 flash (5x5 diamond) reveals tiles two away
+            DungeonFlash.tiers[2].apply(DungeonRunner.map.board(), DungeonRunner.map.playerPosition());
+            return { x: up.x, y: up.y - 1, floor: up.floor };
+        }, { up });
+        await setDungeonSetting(page, 'botRush', true);
+        await setDungeonSetting(page, 'chestRush', false);
+        await setDungeonSetting(page, 'chestCollect', false);
+
+        await tickDungeonBotOnce(page);
+        expect(await page.evaluate(() => dungeonBot.boss)).toMatchObject(target);
+        const pos = await page.evaluate(() => DungeonRunner.map.playerPosition());
+        expect({ x: pos.x, y: pos.y }).toEqual({ x: up.x, y: up.y });
     });
 });
