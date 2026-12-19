@@ -191,6 +191,10 @@ async function grantFossil(page, fossilItemName, amount) {
     await page.evaluate(({ name, amount: a }) => player.itemList[name](a), { name: fossilItemName, amount });
 }
 
+async function grantToken(page, amount) {
+    await page.evaluate((a) => player.itemList.Palaeontologist_token(a), amount);
+}
+
 // srBot.mys's first guard is `ItemList.Mystery_egg.getCaughtStatus() == CaughtStatus.CaughtShiny`.
 // That status is computed from every hatchable Pokemon across every egg type
 // for the player's unlocked regions - not practical to engineer by actually
@@ -489,6 +493,7 @@ module.exports = {
     grantMysteryEgg,
     grantEvolutionStone,
     grantFossil,
+    grantToken,
     findEvoCandidate,
     findFossilCandidate,
     findNotYetShinyCaughtPokemonName,

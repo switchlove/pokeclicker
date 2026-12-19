@@ -64,11 +64,13 @@ srBot.poke = function () {
 srBot.trade = function () {
     const tradeKey = [];
     const shops = player.town.content.filter(c => c instanceof BerryMasterShop);
-    if (player.route || !shops.length) {
+    if (player.route) {
         return;
     }
 
     let smnUsed = false;
+    let smnNeed;
+    let smnName;
     for (let sdx = 0; sdx < shops.length; sdx++) {
         for (let idx = 0; idx < BerryDeal.list[shops[sdx].location]().length; idx++) {
             tradeKey.push(BerryDeal.list[shops[sdx].location]()[idx].item.itemType.name)
@@ -81,10 +83,35 @@ srBot.trade = function () {
 
         for (let idx = 0; idx < items[sdx].length; idx++) {
             if (BerryDeal.canUse(shops[sdx].location, idx)) {
-                var smnName = items[sdx][idx].item.itemType.name;
+                smnName = items[sdx][idx].item.itemType.name;
                 BerryDeal.use(shops[sdx].location, tradeKey.indexOf(items[sdx][idx].item.itemType.name), Number(Settings.getSetting('tradeItemCount').value));
                 smnUsed = true;
+                smnNeed = items.flat().length;
                 break;
+            }
+        }
+    }
+
+    const traders = player.town.content.filter(c => c instanceof GenericTraderShop);
+    for (let sdx = 0; sdx < traders.length && !smnUsed; sdx++) {
+        const trader = traders[sdx];
+        const deals = GenericDeal.list[trader.traderID]?.() ?? [];
+        for (let idx = 0; idx < deals.length && !smnUsed; idx++) {
+            const deal = deals[idx];
+            const pokemonProfit = deal.profits.find(p => p.type == DealCostOrProfitType.Item && p.item instanceof PokemonItem);
+            if (!pokemonProfit || App.game.party.alreadyCaughtPokemonByName(pokemonProfit.item.name, true)) {
+                continue;
+            }
+
+            const isFossil = deal.costs.some(c => c.type == DealCostOrProfitType.Item && c.item.valueType == UndergroundItemValueType.Fossil);
+            if (isFossil) {
+                continue;
+            }
+
+            if (GenericDeal.canUse(trader.traderID, idx)) {
+                GenericDeal.use(trader.traderID, idx);
+                smnName = pokemonProfit.item.name;
+                smnUsed = true;
             }
         }
     }
@@ -94,8 +121,7 @@ srBot.trade = function () {
         return;
     }
 
-    const smnNeed = items.flat().length;
-    return srBot.log(smnName, `Needed - ${smnNeed}`);
+    return srBot.log(smnName, ...(smnNeed === undefined ? [] : [`Needed - ${smnNeed}`]));
 };
 
 /** srBot option evolution stones */
