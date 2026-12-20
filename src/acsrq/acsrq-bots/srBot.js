@@ -176,7 +176,7 @@ srBot.fos = function () {
     let smnUsed = false;
     let smnName;
     for (let idx = 0; idx < fossils.length && !smnUsed; idx++) {
-        const deal = findFossilRevivalDeal(fossils[idx].itemName);
+        const deal = findFossilRevivalDeal(fossils[idx].itemName, player.town.content.filter(c => c instanceof GenericTraderShop).map(c => c.traderID));
         const pokemonProfit = deal && GenericDeal.list[deal.traderID]?.()[deal.index]?.profits.find(p => p.type == DealCostOrProfitType.Item);
         if (!pokemonProfit || App.game.party.alreadyCaughtPokemonByName(pokemonProfit.item.name, true)) {
             continue;

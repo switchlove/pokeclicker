@@ -394,7 +394,7 @@ async function findFossilCandidate(page, fossilOptsValue = '') {
         const option = new RegExp(optsValue);
         const fossils = UndergroundItems.list.filter((i) => i.valueType == UndergroundItemValueType.Fossil && option.test(i.name) && player.itemList[i.itemName]() > 0);
         for (let idx = 0; idx < fossils.length; idx++) {
-            const deal = findFossilRevivalDeal(fossils[idx].itemName);
+            const deal = findFossilRevivalDeal(fossils[idx].itemName, player.town.content.filter(c => c instanceof GenericTraderShop).map(c => c.traderID));
             const pokemonProfit = deal && GenericDeal.list[deal.traderID]?.()[deal.index]?.profits.find((p) => p.type == DealCostOrProfitType.Item);
             if (!pokemonProfit || App.game.party.alreadyCaughtPokemonByName(pokemonProfit.item.name, true)) {
                 continue;

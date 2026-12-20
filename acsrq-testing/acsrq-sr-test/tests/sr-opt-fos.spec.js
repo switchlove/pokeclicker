@@ -8,10 +8,13 @@ const {
 } = require('./_helpers');
 
 
+const TOWN = 'Cinnabar Island';
+
 // srBot.fos (post-fix) revives an owned, fossilOpts-matching fossil into a
 // Pokemon via GenericDeal.use (the current revival mechanism - fossils no
 // longer go through the egg/hatchery system), skipping any fossil whose
-// revival Pokemon is already shiny-caught.
+// revival Pokemon is already shiny-caught. The player must be in the correct
+// location for fossil revival (i.e. Cinnabar Island for Helix, Dome, Old Amber)
 test.describe('srBot.fos - Fossil soft reset mode', () => {
     let page;
     let errors;
@@ -19,7 +22,7 @@ test.describe('srBot.fos - Fossil soft reset mode', () => {
     test.beforeAll(async ({ browser }) => {
         page = await browser.newPage();
         errors = consoleErrorCollector(page);
-        await enterSrTown(page);
+        await enterSrTown(page, { town: TOWN });
         await setSrBotEnabled(page, true);
         await pauseSrBotInterval(page);
         // fossilOpts's settings row is only visible (per its knockout
@@ -106,5 +109,17 @@ test.describe('srBot.fos - Fossil soft reset mode', () => {
         for (const [name, amount] of Object.entries(counts)) {
             await grantFossil(page, name, amount);
         }
+    });
+
+    test('only revive fossils available in the current area', async () => {
+        await stubAlreadyCaughtPokemonByName(page, false);
+        await grantFossil(page, 'Skull_fossil', 1);
+        const fossilCount = await page.evaluate(() => player.itemList.Skull_fossil());
+        await setFossilOpts(page, 'Skull Fossil');
+        await tickSrBotMode(page, 'fos');
+
+        expect(await page.evaluate(() => player.itemList.Skull_fossil())).toBe(fossilCount);
+        expect(await page.evaluate(() => localSettings().state)).toBe(false);
+        expect(filterResourceErrors(errors)).toEqual([]);
     });
 });
