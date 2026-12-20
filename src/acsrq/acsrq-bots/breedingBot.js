@@ -1,5 +1,4 @@
-function findFossilRevivalDeal(itemName) {
-    var traderIDs = Object.keys(GenericDeal.list);
+function findFossilRevivalDeal(itemName, traderIDs = Object.keys(GenericDeal.list)) {
     for (var t = 0; t < traderIDs.length; t++) {
         var traderID = traderIDs[t];
         var deals = GenericDeal.list[traderID]?.() ?? [];

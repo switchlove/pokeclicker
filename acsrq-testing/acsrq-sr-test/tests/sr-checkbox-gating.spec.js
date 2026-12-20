@@ -39,7 +39,7 @@ test.describe('srBot checkbox gating', () => {
         await setSrBotEnabled(page, true);
 
         expect(await page.evaluate(() => clickEngagedSR)).toBeTruthy();
-        expect(await page.evaluate(() => Settings.getSetting('disableSave').value)).toBe(true);
+        expect(await page.evaluate(() => Settings.getSetting('disableAutoSave').value)).toBe(true);
         expect(errors).toEqual([]);
     });
 
@@ -55,7 +55,7 @@ test.describe('srBot checkbox gating', () => {
         expect(await page.evaluate(() => localSettings())).toEqual({ key: '', state: 0 });
     });
 
-    test('disableSave is not reverted by unchecking the box', async () => {
-        expect(await page.evaluate(() => Settings.getSetting('disableSave').value)).toBe(true);
+    test('disableAutoSave is not reverted by unchecking the box', async () => {
+        expect(await page.evaluate(() => Settings.getSetting('disableAutoSave').value)).toBe(true);
     });
 });

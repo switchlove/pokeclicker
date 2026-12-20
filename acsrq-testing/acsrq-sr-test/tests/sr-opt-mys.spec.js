@@ -4,7 +4,7 @@ const {
     enterSrTown, setSrBotEnabled, pauseSrBotInterval, tickSrBotMode, grantMysteryEgg,
     stubMysteryEggCaughtStatus, restoreMysteryEggCaughtStatus,
     stubAlreadyCaughtPokemonByName, restoreAlreadyCaughtPokemonByName,
-    confirmReloadOccurred, getSaveKey, getPersistedLocalSettings,
+    getSaveKey, getPersistedLocalSettings, runAndConfirmReload, waitForSaveReopened,
 } = require('./_helpers');
 
 // Mirrors src/modules/enums/CaughtStatus.ts - stub helpers run inside
@@ -110,21 +110,16 @@ test.describe('srBot.mys - already-caught-shiny mystery hatch reload', () => {
         await page.close();
     });
 
-    test('triggers a real reload and persists localSettings before doing so', async () => {
+    test('triggers a real reload/reopen and persists localSettings before doing so', async () => {
         await clearEggSlot(page, 0);
         await stubMysteryEggCaughtStatus(page, CAUGHT_STATUS.Caught);
         await stubAlreadyCaughtPokemonByName(page, true);
         await grantMysteryEgg(page, 1);
         const saveKey = await getSaveKey(page);
 
-        await tickSrBotMode(page, 'mys').catch((err) => {
-            if (!err.message?.includes('context was destroyed') && !err.message?.includes('Target closed')) {
-                throw err;
-            }
-        });
-
-        expect(await confirmReloadOccurred(page)).toBe(true);
+        await runAndConfirmReload(page, () => tickSrBotMode(page, 'mys'));
         expect(await page.evaluate(() => sessionStorage.getItem('reload'))).toBe('true');
         expect((await getPersistedLocalSettings(page)).key).toBe(saveKey);
+        await waitForSaveReopened(page);
     });
 });

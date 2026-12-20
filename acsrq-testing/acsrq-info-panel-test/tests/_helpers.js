@@ -34,7 +34,7 @@ async function openAcsrqSection(page, sectionTitle) {
     return sectionId;
 }
 
-// botOptions/disableSave/disEvent render in a titleless (non-collapsible)
+// botOptions/disableAutoSave/disEvent render in a titleless (non-collapsible)
 // section, so they just need the tab open - no section to expand.
 async function setAcsrqSetting(page, name, checked) {
     await openSettingsTab(page, 'a[href="#settings-acsrq"]');

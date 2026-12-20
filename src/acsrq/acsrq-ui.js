@@ -12,7 +12,6 @@ window.addEventListener('load', () => {
         //#region ACSRQ Settings
         Settings.add(new BooleanSetting('hideNoti', 'Hide all notifications', false));
         Settings.add(new Setting('botCompleteNotifyDuration', 'Bot completion notification duration (seconds)', [], 5));
-        Settings.add(new BooleanSetting('disableSave', 'Prevent AutoSave', false));
         Settings.add(new BooleanSetting('disEvent', 'Disable special events', false));
         Settings.add(new BooleanSetting('noWander', 'Hide normal Wander log entries', false));
         Settings.add(new BooleanSetting('showShiny', 'Show needed shinies', false));
@@ -337,7 +336,6 @@ window.addEventListener('load', () => {
                 acsrqSettings.Section(
                     null, [
                         acsrqSettings.Template('BooleanSettingTemplate', 'botOptions'),
-                        acsrqSettings.Template('BooleanSettingTemplate', 'disableSave'),
                         acsrqSettings.Template('BooleanSettingTemplate', 'disEvent'),
                     ]),
                 acsrqSettings.Section(
@@ -679,7 +677,7 @@ window.addEventListener('load', () => {
             if (!value) {
                 localSettings({key:'', state: 0});
             } else {
-                Settings.setSettingByName('disableSave', true);
+                Settings.setSettingByName('disableAutoSave', true);
             }
             localStorage.setItem(`settings${Save.key}`, JSON.stringify(Settings.toJSON()));
         });
