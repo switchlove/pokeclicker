@@ -104,11 +104,9 @@ async function selectSafariSetting(page, selectName, value) {
     await page.waitForTimeout(150);
     await closeSettings(page);
     await showSafariModal(page);
-    // safariBot.isRunning is a long-lived ko.pureComputed that the bot's own
-    // 250ms interval keeps reading continuously; in practice it doesn't
-    // reliably re-evaluate just because a Settings observable changed while
-    // it was mid-cycle. Toggling SafariBattle.busy (a dependency it always
-    // reads first) forces a guaranteed fresh evaluation afterward.
+    // safariBot.isRunning used to be a ko.pureComputed that could return a
+    // stale value; toggling SafariBattle.busy forced it to re-evaluate. It's a
+    // plain function now, so this is a harmless leftover kept for older builds.
     await page.evaluate(() => { SafariBattle.busy(true); SafariBattle.busy(false); });
 }
 
