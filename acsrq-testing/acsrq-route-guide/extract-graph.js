@@ -202,6 +202,19 @@ module.exports = function extractGraph() {
     const uniq = (a) => [...new Set(a)];
     // Pokémon only there during an event (Spooky Bulbasaur, Pikachu (Easter), ...) aren't required
     const eventOnly = (req, ctx) => !!req && !!toExpr(req, ctx)?.exclude;
+    // Requirement that the Pokémon is already owned (not the "cannot be owned yet" form)
+    const needsItself = (req, name) => !!req && ((req.pokemon === name && req.option === C.AchievementOption.more)
+        || (req.requirements ?? []).some((r) => needsItself(r, name)));
+    // An encounter that needs the Pokémon owned first is only a real first catch if you can own it
+    // by then. A Pokémon from a later region can't be (Houndour on Kanto Route 7 waits for a Johto
+    // badge and a Houndour), so that encounter isn't where you get it. Same-region ones stay: Bagon
+    // shows up in Meteor Falls once you have hatched one, and from then on its shiny check needs it.
+    const splitSelfGated = (entries, region) => {
+        const later = (e) => needsItself(e.req, e.name) && PokemonHelper.calcNativeRegion(e.name) > region;
+        const open = entries.filter((e) => !later(e)).map((e) => e.name);
+        const selfGated = uniq(entries.filter((e) => later(e) && !open.includes(e.name)).map((e) => e.name));
+        return { open, selfGated };
+    };
     // Did acsrq-movement.js give this place its own rule? 'set' / 'add' = explicit rule,
     // 'auto' = only the generic kill->shiny conversion from the end of the file.
     const ruleKind = (reqs) => {
@@ -222,6 +235,8 @@ module.exports = function extractGraph() {
     for (let region = 0; region <= MAX; region++) {
         Routes.getRoutesByRegion(region).forEach((route, i) => {
             const ctx = { region };
+            const special = splitSelfGated(route.pokemon.special.filter((s) => !eventOnly(s.req, ctx))
+                .flatMap((s) => s.pokemon.map((name) => ({ name, req: s.req }))), region);
             add({
                 id: `route:${region}:${route.number}`,
                 kind: 'route',
@@ -232,8 +247,8 @@ module.exports = function extractGraph() {
                 achIndex: i,
                 rule: ruleKind(route.requirements),
                 ruleReq: ruleExpr(route.requirements, ctx),
-                pokemon: uniq([...route.pokemon.land, ...route.pokemon.water, ...route.pokemon.headbutt,
-                    ...route.pokemon.special.filter((s) => !eventOnly(s.req, ctx)).flatMap((s) => s.pokemon)]),
+                pokemon: uniq([...route.pokemon.land, ...route.pokemon.water, ...route.pokemon.headbutt, ...special.open]),
+                selfGated: special.selfGated,
                 water: uniq(route.pokemon.water),
                 req: simplify('all', [...route.requirements.map((r) => toExpr(r, ctx)), subRegionExpr(region, route.subRegion ?? 0)]),
             });
@@ -267,11 +282,14 @@ module.exports = function extractGraph() {
             const own = d.optionalParameters?.requirement;
             if (own) n.req = simplify('all', [n.req, toExpr(own, ctx)]);
             const enemies = d.enemyList.filter((e) => typeof e === 'string' || !eventOnly(e.options?.requirement, ctx))
-                .map((e) => (typeof e === 'string' ? e : e.pokemon)).filter(Boolean);
-            const bosses = d.bossList.filter((b) => is(b, 'DungeonBossPokemon') && !eventOnly(b.options?.requirement, ctx)).map((b) => b.name);
+                .map((e) => (typeof e === 'string' ? { name: e } : { name: e.pokemon, req: e.options?.requirement })).filter((e) => e.name);
+            const bosses = d.bossList.filter((b) => is(b, 'DungeonBossPokemon') && !eventOnly(b.options?.requirement, ctx))
+                .map((b) => ({ name: b.name, req: b.options?.requirement }));
+            const found = splitSelfGated([...enemies, ...bosses], region);
             // Orre trainers carry Shadow Pokémon to snag; the game lists them separately
             const shadows = d.allAvailableShadowPokemon?.() ?? [];
-            n.pokemon = uniq([...enemies, ...bosses, ...shadows]);
+            n.pokemon = uniq([...found.open, ...shadows]);
+            n.selfGated = found.selfGated;
         }
         n.pokemon = uniq([...n.pokemon, ...n.shopPokemon]);
         add(n);
@@ -359,7 +377,6 @@ module.exports = function extractGraph() {
     };
     // Latest region (up to the requiring area's) where it roams. Entries that need the Pokémon
     // already caught (Suicune re-roaming the Sevii Islands) don't count as a first catch.
-    const needsItself = (req, name) => !!req && (req.pokemon === name || (req.requirements ?? []).some((r) => needsItself(r, name)));
     const roamerRegion = (name, maxRegion) => {
         for (let r = maxRegion; r >= 0; r--) {
             if ((RoamingPokemonList.list[r] ?? []).flat()

@@ -386,7 +386,9 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
             if (emittedRows.has(old)) continue; // multi-area row (E4, double gyms) already written
             emittedRows.add(old);
             const pool = new Set(old.match.ids.flatMap((id) => byId.get(id)?.pokemon ?? []).map(norm));
-            const extras = splitCatch(old.text.catch).filter((p) => !pool.has(norm(p))); // evolutions, hatches
+            // Encounters that need the Pokémon caught first: an older guide may still list them here
+            const selfGated = new Set(old.match.ids.flatMap((id) => byId.get(id)?.selfGated ?? []).map(norm));
+            const extras = splitCatch(old.text.catch).filter((p) => !pool.has(norm(p)) && !selfGated.has(norm(p))); // evolutions, hatches
             const freshAll = old.match.ids.flatMap((id) => catches.get(id) ?? []);
             const list = [...new Set([...freshAll, ...extras])];
             const sameAsOld = list.length === splitCatch(old.text.catch).length && list.every((p) => splitCatch(old.text.catch).includes(p));
