@@ -477,6 +477,33 @@ async function restoreBerryDeals(page) {
     });
 }
 
+// Hatchery modal filter helpers (same as acsrq-breeding-test's). srBot.egg
+// reads the same Settings the modal writes, so setting them directly is
+// equivalent to using the modal UI.
+async function setHatcheryFilter(page, name, value) {
+    await page.evaluate(([n, v]) => Settings.setSettingByName(n, v), [name, value]);
+}
+
+// Restores every hatchery filter to its default value.
+async function resetHatcheryFilters(page) {
+    await page.evaluate(() => {
+        ['breedingNameFilter', 'breedingIDFilter', 'breedingRegionFilter', 'breedingType1Filter', 'breedingType2Filter',
+            'breedingShinyFilter', 'breedingPokerusFilter', 'breedingCategoryFilter', 'breedingUniqueTransformationFilter', 'breedingHideAltFilter']
+            .forEach((key) => {
+                const setting = Settings.getSetting(key);
+                setting.set(setting.defaultValue);
+            });
+    });
+}
+
+// Returns the party Pokémon held in each filled hatchery slot.
+async function getHatcheryPokemon(page) {
+    return page.evaluate(() => App.game.breeding.eggList
+        .map((e) => e().partyPokemon?.())
+        .filter((p) => p)
+        .map((p) => ({ name: p.name, shiny: p.shiny, region: PokemonHelper.calcNativeRegion(p.name) })));
+}
+
 module.exports = {
     enterSrTown,
     setSrBotEnabled,
@@ -513,6 +540,9 @@ module.exports = {
     stubShinyCaughtToAlwaysFalse,
     restoreShinyCaughtStub,
     filterResourceErrors,
+    setHatcheryFilter,
+    resetHatcheryFilters,
+    getHatcheryPokemon,
     stubGenerateShiny,
     restoreGenerateShiny,
     seedShopPokemon,
