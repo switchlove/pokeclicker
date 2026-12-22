@@ -29,7 +29,7 @@ function safariBot() {
             return;
         }
         // try starting safari
-        if (safariBot.isRunning() && Safari.canPay() && Safari.sizeX() && Safari.sizeY()) {
+        if (safariBot.canEnter() && Safari.canPay() && Safari.sizeX() && Safari.sizeY()) {
             $('#paySafariButton').click();
             return;
         }
@@ -42,28 +42,45 @@ function safariBot() {
     // Movement algorithm
     if (!Safari.inBattle()) {
         const { x, y } = Safari.playerXY;
-        let grid;
+        // Head for a shiny, then an item, then grass; fall back to water
+        // when no grass can be reached from here (e.g. Alola's water map).
+        const grid = [
+            safariBot.pokemonGrid(),
+            safariBot.itemGrid(),
+            safariBot.grassGrid,
+            safariBot.waterGrid,
+        ].find(g => g?.[y]?.[x] < Infinity);
 
-        if (safariBot.pokemonGrid()[y][x] < Infinity)
-            grid = safariBot.pokemonGrid();
-        else if (safariBot.itemGrid()[y][x] < Infinity)
-            grid = safariBot.itemGrid();
-        else if (safariBot.grassGrid[y][x] < Infinity)
-            grid = safariBot.grassGrid;
-
-        const d = grid[y][x];
-        const direction = safariBot.dirOrder().map(dir => {
+        const options = safariBot.dirOrder().map(dir => {
             let { x, y } = Safari.directionToXY(dir);
             x += Safari.playerXY.x;
             y += Safari.playerXY.y;
 
-            if (y >= grid.length || y < 0 || x >= grid[y].length || x < 0 || grid[y][x] == Infinity) {
+            if (!Safari.canMove(x, y)) {
                 return null;
             }
-            return { dir, x, y, d: d - grid[y][x] };
-        }).filter((n) => n).sort((a, b) => b.d - a.d);
+            if (!grid) {
+                return { dir, d: 0 };
+            }
+            if (grid[y][x] == Infinity) {
+                return null;
+            }
+            return { dir, d: grid[Safari.playerXY.y][Safari.playerXY.x] - grid[y][x] };
+        }).filter((n) => n);
 
-        Safari.step(direction[0].dir);
+        if (!options.length) {
+            return;
+        }
+
+        // Nothing reachable to aim for: wander rather than stand still, since
+        // steps are what spawn new items and Pokémon to head for.
+        if (!grid) {
+            Safari.step(options[Rand.floor(options.length)].dir);
+            return;
+        }
+
+        options.sort((a, b) => b.d - a.d);
+        Safari.step(options[0].dir);
     }
     // Battle algorithm
     else {
@@ -87,9 +104,23 @@ function safariBot() {
 
         // does bot setting allow this capture
         if (!shouldCapture) {
-            let safariCatch = Settings.getSetting('safariCatch').value;
-            shouldCapture ||= safariCatch == 'safariCatchE';
-            shouldCapture ||= safariCatch == 'safariCatchAC' && App.game.party.alreadyCaughtPokemon(SafariBattle.enemy.id);
+            const id = SafariBattle.enemy.id;
+            switch (Settings.getSetting('safariCatch').value) {
+                case 'safariCatchE':
+                    shouldCapture = true;
+                    break;
+                case 'safariCatchAC':
+                    shouldCapture = App.game.party.alreadyCaughtPokemon(id);
+                    break;
+                case 'safariCatchEV':
+                    // Only catches that award EVs: the species must already be
+                    // in the party with contagious Pokérus or better.
+                    shouldCapture = (App.game.party.getPokemon(id)?.pokerus ?? 0) >= GameConstants.Pokerus.Contagious;
+                    break;
+            }
+            // Skip low-odds throws. catchFactor already includes bait and
+            // anger, so a rock throw can lift a Pokémon over the bar.
+            shouldCapture &&= SafariBattle.enemy.catchFactor >= Number(Settings.getSetting('safariMinCatch').value);
         }
 
         if (shouldCapture) {
@@ -122,8 +153,19 @@ safariBot.stopConditionMet = () => {
     }
 };
 
-//Check for safariBot options
-safariBot.isRunning = ko.pureComputed(() => {
+//Whether the bot should pay for a new run: the entrance modal is open and the
+//stop condition isn't met. Unlike isRunning this ignores Safari.balls(), which
+//stays at 0 after a run ends on "out of balls" until the next run loads.
+safariBot.canEnter = () => {
+    return App.game.gameState == GameConstants.GameState.safari &&
+        $('#safariModal').hasClass('show') &&
+        !safariBot.stopConditionMet();
+};
+
+//Check for safariBot options. A plain function rather than a ko.pureComputed:
+//it reads the modal's DOM classes, which knockout can't track, so a computed
+//could return a stale value.
+safariBot.isRunning = () => {
     // prevent balls to become negative and lock safari
     if (Safari.balls() < 1) {
         return false;
@@ -152,7 +194,7 @@ safariBot.isRunning = ko.pureComputed(() => {
         default:
             return true;
     }
-});
+};
 
 safariBot.dirOrder = () => {
     const lastDir = Safari.lastDirection;
@@ -194,7 +236,7 @@ safariBot.dirOrder = () => {
     }
 
     safariBot.pokemonPos = ko.pureComputed(() => {
-        return Safari.pokemonGrid().filter(p => p.shiny).map(({ x, y }) => { x, y })
+        return Safari.pokemonGrid().filter(p => p.shiny).map(({ x, y }) => ({ x, y }))
     })
 
     safariBot.pokemonGrid = ko.pureComputed(() => {
@@ -215,46 +257,34 @@ safariBot.dirOrder = () => {
         return grid;
     })
 
-    safariBot.load = function () {
-        let grassPos = [];
-
-        // makeup movement grid
-        safariBot.grid = Safari.grid.map((_, y) => _.map((c, x) => {
-            switch (c) {
-                case 0:
-                    // ground (free movement)
-                    return 1
-                case 11:
-                case 12:
-                case 13:
-                case 14:
-                case 21:
-                case 22:
-                case 23:
-                case 24:
-                case 15:
-                case 16:
-                case 17:
-                case 18:
-                case 19:
-                    //sand (free movement)
-                    return 1
-                case 10:
-                    grassPos.push({ y, x });
-                    //grass (chance of encounter)
-                    return 2
-                default:
-                    return Infinity
+    // Distance grid to the nearest tile matching isTarget
+    const targetGrid = function (isTarget) {
+        const grid = Safari.grid.map(row => row.map(c => isTarget(c) ? 0 : Infinity));
+        grid.forEach((row, y) => row.forEach((d, x) => {
+            if (d === 0) {
+                walkGrid(grid, { x, y });
             }
-        }))
+        }));
+        return grid;
+    }
 
-        // makeup grass grid
-        let grid = Safari.grid.map(_ => _.map(c => c == 10 ? 0 : Infinity));
-        for (const grass of grassPos) {
-            grid[grass.y][grass.x] = 0;
-            walkGrid(grid, grass);
-        }
-        safariBot.grassGrid = grid;
+    safariBot.load = function () {
+        const isGrass = c => c === GameConstants.SafariTile.grass;
+        const isWater = c => GameConstants.SAFARI_WATER_BLOCKS.includes(c);
+
+        // Movement cost grid. Walkable tiles are exactly the ones the game
+        // lets the player step on, including water and tree tops (the bot
+        // used to treat those as walls and could get boxed in by them).
+        // Encounter tiles cost more so paths avoid needless battles.
+        safariBot.grid = Safari.grid.map(row => row.map(c => {
+            if (!GameConstants.SAFARI_LEGAL_WALK_BLOCKS.includes(c)) {
+                return Infinity;
+            }
+            return isGrass(c) || isWater(c) ? 2 : 1;
+        }));
+
+        safariBot.grassGrid = targetGrid(isGrass);
+        safariBot.waterGrid = targetGrid(isWater);
     }
 }
 

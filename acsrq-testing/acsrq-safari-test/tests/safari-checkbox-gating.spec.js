@@ -34,30 +34,35 @@ test.describe('Safari bot enable/disable checkbox gating', () => {
         expect(await page.evaluate(() => window.clickEngagedS)).toBe(false);
     });
 
-    test('forcing Safari.inProgress() false disables the checkbox and clickEngagedS follows, even though "checked" never changed', async () => {
+    test('a checked box stays enabled when the run ends, so the bot keeps going and can pay for the next run', async () => {
         await setSafariBotEnabled(page, true);
         await page.waitForTimeout(3000);
         expect(await page.evaluate(() => window.clickEngagedS)).toBe(true);
 
         await page.evaluate(() => {
-            // Silence the bot's 250ms interval first: when clickEngagedS is true
-            // and inProgress() becomes false, safariBot() tries to re-enter the
-            // safari zone (clicks #paySafariButton), which calls Safari.inProgress(true)
-            // and re-enables the checkbox — overriding the disabled state we're
-            // about to set and making the test flaky based on interval timing.
-            clickEngagedS = false;
+            // Stop the bot's own interval so it can't pay for a new run (which
+            // would flip inProgress back to true) while we check the gating.
+            clearInterval(safariBot.interval);
             Safari.inProgress(false);
-            // The KO `enable: Safari.inProgress()` binding should disable the checkbox
-            // reactively, but in headless Chrome under page.evaluate the KO update
-            // sometimes does not propagate within the 3s wait window. Set disabled
-            // directly as well so the test reliably verifies that acsrqSettings()
-            // reads !disabled && checked — which is the actual intent of this test.
-            document.querySelector('[id="checkbox-botstate.safari"]').disabled = true;
         });
         await page.waitForTimeout(3000);
 
+        await expect(page.locator(CHECKBOX)).toBeEnabled();
+        expect(await page.evaluate(() => window.clickEngagedS)).toBe(true);
+
+        await page.evaluate(() => {
+            Safari.inProgress(true);
+            safariBot.interval = setInterval(safariBot, 250);
+        });
+    });
+
+    test('an unchecked box is disabled while no run is in progress, and clickEngagedS stays false', async () => {
+        await setSafariBotEnabled(page, false);
+        await page.waitForTimeout(3000);
+        await page.evaluate(() => Safari.inProgress(false));
+
         await expect(page.locator(CHECKBOX)).toBeDisabled();
-        expect(await page.evaluate(() => document.querySelector('[id="checkbox-botstate.safari"]').checked)).toBe(true);
+        await page.waitForTimeout(3000);
         expect(await page.evaluate(() => window.clickEngagedS)).toBe(false);
 
         // Restore, in case this worker is reused for anything else.

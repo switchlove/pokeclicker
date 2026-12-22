@@ -116,7 +116,9 @@ window.addEventListener('load', () => {
             new SettingOption('None', 'safariCatchN'),
             new SettingOption('Already Caught', 'safariCatchAC'),
             new SettingOption('Everything', 'safariCatchE'),
+            new SettingOption('Pokérus (EV training)', 'safariCatchEV'),
         ], 'safariCatchN'));
+        Settings.add(new RangeSetting('safariMinCatch', 'Minimum catch chance (%)', 0, 100, 5, 0));
         //#endregion
         //#region Bot state Settings
         Settings.add(new BooleanSetting('botstate.breeding', 'Breeding Bot', false));
@@ -209,7 +211,8 @@ window.addEventListener('load', () => {
                 acsrqInfo.Checkbox('botstate.breeding', 'App.game.breeding.canAccess() && App.game.party.hasMaxLevelPokemon()'),
                 acsrqInfo.Checkbox('botstate.dungeon', 'App.game.keyItems.hasKeyItem(KeyItemType.Dungeon_ticket)', '!player.route && player.town?.dungeon'),
                 acsrqInfo.Checkbox('botstate.gym', true, '!player.route && player.town?.content?.find(c => c instanceof Gym)'),
-                acsrqInfo.Checkbox('botstate.safari', 'App.game.keyItems.hasKeyItem(KeyItemType.Safari_ticket)', 'Safari.inProgress()'),
+                // Once checked, stays enabled between runs so the bot can pay for the next one
+                acsrqInfo.Checkbox('botstate.safari', 'App.game.keyItems.hasKeyItem(KeyItemType.Safari_ticket)', 'Safari.inProgress() || $data.observableValue()'),
                 acsrqInfo.Checkbox('botstate.sr','TownList[\'Route 4 Pokémon Center\'].isUnlocked() || App.game.breeding.canAccess()'),
                 acsrqInfo.Checkbox('botstate.boostedRoute'),
                 acsrqInfo.PokeballPicker('ballBuyOpts'),
@@ -416,6 +419,7 @@ window.addEventListener('load', () => {
                     acsrqSettings.Template('MultipleChoiceSettingTemplate', 'safariOpts'),
                     acsrqSettings.Number('maxSafariLvl', 'Settings.getSetting(\'safariOpts\').observableValue() === \'safariOptLvl\''),
                     acsrqSettings.Template('MultipleChoiceSettingTemplate', 'safariCatch'),
+                    acsrqSettings.Range('safariMinCatch', 'Settings.getSetting(\'safariCatch\').observableValue() !== \'safariCatchN\''),
                 ], false),
                 acsrqSettings.Section(
                     'SoftReset', [
