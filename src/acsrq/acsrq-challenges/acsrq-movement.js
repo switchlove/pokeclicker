@@ -332,6 +332,10 @@ Object.defineProperty(GymBadgeRequirement.prototype, "parent", {
 });
 Object.defineProperty(TemporaryBattleRequirement.prototype, "parent", {
   get: function () {
+    // "Not beaten yet" (e.g. the Santa Jynx bands excluding each other) has no prerequisite path
+    if (this.option == GameConstants.AchievementOption.less) {
+      return [];
+    }
     if (
       TemporaryBattleList[this.battleName].completeRequirements.every((r) =>
         r.isCompleted()
