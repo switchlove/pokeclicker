@@ -34,25 +34,29 @@ function relevantIds(graph, inGuide) {
     return ids;
 }
 
-// Pokemon first met at each generated step (Catch column). Water Pokémon need the Super Rod,
-// which ACSRQ gives for Kanto Route 12, so until then they wait for a later area.
+// Pokémon for the Catch column. Each Pokémon is listed once, at the first row that names it:
+// area rows, and also hand-kept rows (Day Care, Breeding, Underground, Roamers, revisits) and
+// earlier regions, so a Kanto Mystery Egg Lapras isn't asked for again in Johto's Union Cave.
+// Water Pokémon need the Super Rod, which ACSRQ gives for Kanto Route 12, so until then they wait
+// for a later area.
 const SUPER_ROD = 'route:0:12';
 // The ruins pick their Unown boss by date; the guide's "boss Unown each day" note covers them.
 const DAILY_BOSS = /^Unown \(/;
-function newCatches(order, byId) {
+function catchTracker(byId) {
     const seen = new Set();
-    const result = new Map();
     let rod = false;
-    for (const s of order.steps) {
-        const n = byId.get(s.id);
-        if (!n) continue;
-        if (s.id === SUPER_ROD) rod = true;
-        const water = new Set(rod ? [] : n.water ?? []);
-        const fresh = (n.pokemon ?? []).filter((p) => !seen.has(norm(p)) && !water.has(p) && !DAILY_BOSS.test(p));
-        fresh.forEach((p) => seen.add(norm(p)));
-        result.set(s.id, fresh);
-    }
-    return result;
+    return {
+        superRod: () => { rod = true; },
+        // Pokémon first met in this area
+        fresh: (id) => {
+            const n = byId.get(id);
+            const water = new Set(rod ? [] : n?.water ?? []);
+            return (n?.pokemon ?? []).filter((p) => !seen.has(norm(p)) && !water.has(p) && !DAILY_BOSS.test(p));
+        },
+        isSeen: (p) => seen.has(norm(p)),
+        // A row was written: its Pokémon count as listed from here on
+        listed: (names) => names.forEach((p) => seen.add(norm(p))),
+    };
 }
 
 // Longest increasing subsequence: the matched rows that kept their relative order. Everything
@@ -284,7 +288,7 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
         const n = byId.get(id);
         if (n?.kind === 'battle' && !inGuide.has(id) && n.town) relevant.add(n.town);
     }
-    const catches = newCatches(order, byId);
+    const catches = catchTracker(byId);
     const rowByNode = new Map();
     rows.filter((r) => r.match.type === 'node').forEach((r) => r.match.ids.forEach((id) => rowByNode.set(id, r)));
 
@@ -336,9 +340,10 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
     const stepIds = new Set(order.steps.map((s) => s.id));
     const lastRow = (key) => sectionRows.get(key)?.at(-1);
     const addBattle = (row, label) => { (row.battles ??= []).push(label); };
-    const push = (key, subRegion, cells, ids = []) => {
+    const push = (key, subRegion, cells, ids = [], names = []) => {
         const row = { subRegion, cells };
         sectionRows.get(key)?.push(row);
+        catches.listed(names);
         for (const id of ids) {
             rowFor.set(id, row);
             for (const p of pending.get(id) ?? []) addBattle(row, p.label);
@@ -357,19 +362,29 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
         if (row) addBattle(row, label);
         else (pending.get(`start:${key}`) ?? pending.set(`start:${key}`, []).get(`start:${key}`)).push({ key, label });
     };
+    const pushOld = (key, r) => push(key, r.subRegion, cellsFromOld(r), [], splitCatch(r.text.catch));
     const pushAnchored = (anchor, key) => {
-        for (const r of anchored.get(anchor) ?? []) push(key, r.subRegion, cellsFromOld(r));
+        for (const r of anchored.get(anchor) ?? []) pushOld(key, r);
         anchored.delete(anchor);
     };
-    for (const s of guide.sections) pushAnchored(`start:${s.key}`, s.key);
+    // Rows before a section's first area go out when the order reaches that section, so they count
+    // as listed in the right place
+    const started = new Set();
+    const startSection = (key) => {
+        if (started.has(key)) return;
+        started.add(key);
+        pushAnchored(`start:${key}`, key);
+    };
 
     const emittedRows = new Set();
     for (const step of order.steps) {
         const key = graph.regions[step.section].key;
         if (!sectionRows.has(key)) continue;
+        startSection(key);
+        if (step.id === SUPER_ROD) catches.superRod();
         if (!step.id) {
             const old = step.stop ? stopRows.get(key) : endRows.get(`${key}|${endKey(step.name)}`);
-            if (old) push(key, old.subRegion, cellsFromOld(old));
+            if (old) pushOld(key, old);
             if (step.stop) pushAnchored(`stop:${key}`, key);
             continue;
         }
@@ -377,7 +392,6 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
         if (!relevant.has(step.id)) continue;
         const n = byId.get(step.id);
         const old = rowByNode.get(step.id);
-        const fresh = catches.get(step.id) ?? [];
         if (!old && n.kind === 'battle') {
             foldBattle(key, n);
             continue;
@@ -388,19 +402,22 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
             const pool = new Set(old.match.ids.flatMap((id) => byId.get(id)?.pokemon ?? []).map(norm));
             // Encounters that need the Pokémon caught first: an older guide may still list them here
             const selfGated = new Set(old.match.ids.flatMap((id) => byId.get(id)?.selfGated ?? []).map(norm));
-            const extras = splitCatch(old.text.catch).filter((p) => !pool.has(norm(p)) && !selfGated.has(norm(p))); // evolutions, hatches
-            const freshAll = old.match.ids.flatMap((id) => catches.get(id) ?? []);
+            const extras = splitCatch(old.text.catch) // evolutions, hatches
+                .filter((p) => !pool.has(norm(p)) && !selfGated.has(norm(p)) && !catches.isSeen(p));
+            const freshAll = old.match.ids.flatMap((id) => catches.fresh(id));
             const list = [...new Set([...freshAll, ...extras])];
             const sameAsOld = list.length === splitCatch(old.text.catch).length && list.every((p) => splitCatch(old.text.catch).includes(p));
-            push(key, old.subRegion, cellsFromOld(old, sameAsOld ? old.html.catch : escapeHtml(list.join(', ') || 'N/A')), old.match.ids);
+            push(key, old.subRegion, cellsFromOld(old, sameAsOld ? old.html.catch : escapeHtml(list.join(', ') || 'N/A')), old.match.ids, list);
         } else {
             const sub = n.subRegion ? subLabel.get(n.subRegion) ?? n.subRegion : null;
-            push(key, sub, [escapeHtml(nodeLabel(n, graph)), '', escapeHtml((n.shopItems ?? []).join(', ')), '', escapeHtml(fresh.join(', ') || 'N/A'), ''], [step.id]);
+            const fresh = catches.fresh(step.id);
+            push(key, sub, [escapeHtml(nodeLabel(n, graph)), '', escapeHtml((n.shopItems ?? []).join(', ')), '', escapeHtml(fresh.join(', ') || 'N/A'), ''], [step.id], fresh);
         }
         for (const id of old ? old.match.ids : [step.id]) pushAnchored(id, key);
     }
+    for (const s of guide.sections) startSection(s.key);
     // Anchors whose node never made the generated order go at the end of their section
-    for (const [, list] of anchored) for (const r of list) push(r.section, r.subRegion, cellsFromOld(r));
+    for (const [, list] of anchored) for (const r of list) pushOld(r.section, r);
     // Battles whose area never got a row: first row of the section (start) or its last row
     for (const [hostId, list] of pending) {
         for (const { key, label } of list) {
