@@ -1,8 +1,9 @@
 const { test, expect } = require('../../acsrq-shared/test');
 const { consoleErrorCollector } = require('../../acsrq-shared/acsrq-helpers');
 const {
-    enterFarmMode, setFarmPlantSetting, clearAllPlots, unlockAllPlots, lockPlots,
+    enterFarmMode, setFarmPlantSetting, clearAllPlots, unlockAllPlots, lockPlots, setPlots,
     setBerryCount, setFarmPoints, getPlot, tickFarmBotOnce, pauseFarmBotInterval,
+    FARM_PLOT_COUNT,
 } = require('./_helpers');
 
 
@@ -124,5 +125,96 @@ test.describe('Farm Bot unlockBot - plot purchase priority and affordability fal
         expect(plot0.berry).toBe(bestId);
         expect(plot7.isUnlocked).toBe(false);
         expect(errors).toEqual([]);
+    });
+
+    // Moving on from one target to the next. With the corners (0 Kelpsy, 4
+    // Qualot, 20 Grepa, 24 Hondew) locked, the next target is plot 0's Kelpsy,
+    // which unlockBot mutates with the 'Kelpsy' layout: Chesto on 3/15/18 and
+    // Persim on 6/9/21 (Persim ripens later, so it's the anchor planted first).
+    test.describe('moving on to the next target', () => {
+        const CORNERS = [0, 4, 20, 24];
+        const PERSIM_PLOTS = [6, 9, 21];
+
+        // Freeze the game's own farm tick so plots don't age, wither or mutate
+        // between the staged state and the bot tick.
+        test.beforeAll(async () => {
+            await page.evaluate(() => {
+                window.__acsrqFarmUpdate = App.game.farming.update;
+                App.game.farming.update = () => {};
+            });
+        });
+
+        test.afterAll(async () => {
+            await page.evaluate(() => {
+                App.game.farming.update = window.__acsrqFarmUpdate;
+            });
+        });
+
+        async function stageKelpsyNext(extraLocked = []) {
+            await clearAllPlots(page);
+            await unlockAllPlots(page);
+            await lockPlots(page, [...CORNERS, ...extraLocked]);
+            await zeroAllBerries(page);
+            await page.evaluate(() => App.game.farming.unlockedBerries[BerryType.Kelpsy](false));
+            await setBerryCount(page, 'Chesto', 50);
+            await setBerryCount(page, 'Persim', 50);
+        }
+
+        async function getAllPlots() {
+            const plots = [];
+            for (let i = 0; i < FARM_PLOT_COUNT; i++) {
+                // eslint-disable-next-line no-await-in-loop
+                plots.push(await getPlot(page, i));
+            }
+            return plots;
+        }
+
+        const pomegRipeAge = () => page.evaluate(() => App.game.farming.berryData[BerryType.Pomeg].growthTime[3] + 100);
+        const unlockedPlots = (locked) => [...Array(FARM_PLOT_COUNT).keys()].filter((i) => !locked.includes(i));
+
+        test('harvests ripe leftovers that block the next target\'s mutation layout, then plants it', async () => {
+            errors.length = 0;
+            await stageKelpsyNext();
+            const pomeg = await page.evaluate(() => BerryType.Pomeg);
+            await setPlots(page, unlockedPlots(CORNERS), { berry: pomeg, age: await pomegRipeAge() });
+            await setPlots(page, [12], { berry: pomeg, age: 100 }); // still growing: can't be harvested yet
+            await setFarmPoints(page, 0);
+            await setFarmPlantSetting(page, 'Unlock');
+
+            await tickFarmBotOnce(page);
+
+            const plots = await getAllPlots();
+            const ripePomeg = plots.map((p, i) => (p.berryName === 'Pomeg' && p.age > 100 ? i : -1)).filter((i) => i >= 0);
+            expect(ripePomeg).toEqual([]);
+            PERSIM_PLOTS.forEach((i) => expect(plots[i].berryName).toBe('Persim'));
+            expect(plots[12]).toMatchObject({ berryName: 'Pomeg', age: 100 });
+            expect(await page.evaluate(() => App.game.farming.berryList[BerryType.Pomeg]())).toBeGreaterThan(0);
+            expect(errors).toEqual([]);
+        });
+
+        test('buys the plot with the harvest instead of replanting the old target, then starts the next one', async () => {
+            errors.length = 0;
+            const locked = [...CORNERS, 15]; // plot 15 -> Pomeg, the current target
+            await stageKelpsyNext([15]);
+            const pomeg = await page.evaluate(() => BerryType.Pomeg);
+            await setPlots(page, unlockedPlots(locked), { berry: pomeg, age: await pomegRipeAge() });
+            await setBerryCount(page, 'Pomeg', 209); // plot 15 costs 210 Pomeg: this harvest pays for it
+            await setFarmPoints(page, 999999);
+            await setFarmPlantSetting(page, 'Unlock');
+
+            await tickFarmBotOnce(page);
+
+            let plots = await getAllPlots();
+            expect(plots[15].isUnlocked).toBe(false); // bought on the next tick
+            expect(unlockedPlots(locked).filter((i) => !plots[i].isEmpty)).toEqual([]); // no Pomeg replanted
+
+            await tickFarmBotOnce(page);
+
+            plots = await getAllPlots();
+            expect(plots[15].isUnlocked).toBe(true);
+            PERSIM_PLOTS.forEach((i) => expect(plots[i].berryName).toBe('Persim'));
+            expect(plots.filter((p) => p.berryName === 'Pomeg')).toEqual([]);
+            expect(errors).toEqual([]);
+        });
     });
 });
