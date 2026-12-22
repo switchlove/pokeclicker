@@ -13319,10 +13319,11 @@ dungeonList['Crown Shrine'] = new Dungeon('Crown Shrine',
     2200000, 55);
 
 // Function, because we don't have 'player' on load
-const maxLairQuestStepRandomIndex = (index: number) => {
+// Isolated so checking a boss requirement doesn't reseed whoever else is using SeededRand (e.g. quest generation)
+const maxLairQuestStepRandomIndex = (index: number) => SeededRand.isolated(() => {
     SeededRand.seed(+player.trainerId);
     return SeededRand.shuffleArray([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32])[index];
-};
+});
 dungeonList['Max Lair'] = new Dungeon('Max Lair',
     ['Ivysaur', 'Charmeleon', 'Wartortle', 'Grovyle', 'Sceptile', 'Combusken', 'Blaziken', 'Marshtomp', 'Swampert', 'Cradily', 'Cofagrigus', 'Fraxure', 'Toxtricity (Amped)', 'Toxtricity (Low Key)'],
     {
