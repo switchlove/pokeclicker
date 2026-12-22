@@ -131,6 +131,20 @@ window.addEventListener('load', () => {
         Settings.add(new BooleanSetting('botstate.mutateMulch', 'Mutate Bot: Use Mulch', true));
         //#endregion
 
+        //#region Prevent AutoSave
+        // The game's own save() already skips when its 'disableAutoSave' setting is on;
+        // also skip when ACSRQ's 'disableSave' is on (the SR bot turns it on so its
+        // page reloads don't save). Covers the tick autosave and the onbeforeunload save.
+        // Manual saves call Save.store() directly and still go through.
+        const originalGameSave = Game.prototype.save;
+        Game.prototype.save = function () {
+            if (Settings.getSetting('disableSave')?.value) {
+                return;
+            }
+            return originalGameSave.call(this);
+        };
+        //#endregion
+
         // Now that settings are defined, we can define the functions that use them.
         // These functions are now local to the Game.prototype.start override.
         
@@ -635,11 +649,50 @@ window.addEventListener('load', () => {
         };
         //#endregion
 
+        //#region Menu position
+        // The game puts its sortable cards back in their saved order in SortModules(),
+        // called from Save.load() before start(), when #acsrqContainer doesn't exist yet.
+        // acsrqInfo() always inserts it after the pokeball selector, so move it to where
+        // the saved 'modules.<column>' order says it was.
+        const restoreAcsrqContainerPosition = function () {
+            const container = document.getElementById('acsrqContainer');
+            if (!container) {
+                return;
+            }
+            for (const setting of Settings.list) {
+                if (!setting.name.startsWith('modules.')) {
+                    continue;
+                }
+                const order = String(setting.value || '').split('|');
+                const index = order.indexOf(container.id);
+                const column = document.getElementById(setting.name.slice('modules.'.length));
+                if (index < 0 || !column) {
+                    continue;
+                }
+                const inColumn = (id) => {
+                    const el = document.getElementById(id);
+                    return el && el !== container && el.parentNode === column ? el : null;
+                };
+                const prev = order.slice(0, index).reverse().map(inColumn).find(Boolean);
+                const next = order.slice(index + 1).map(inColumn).find(Boolean);
+                if (prev) {
+                    prev.after(container);
+                } else if (next) {
+                    next.before(container);
+                } else {
+                    column.appendChild(container);
+                }
+                return;
+            }
+        };
+        //#endregion
+
         // UI and Modal Setup
         acsrqSettings();
         acsrqFooter();
         phaseModal();
         acsrqInfo();
+        restoreAcsrqContainerPosition();
 
         // Set up notification hiding
         $('#toaster')[0].setAttribute('data-bind', 'hidden: Settings.getSetting(\'hideNoti\').observableValue');
