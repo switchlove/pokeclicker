@@ -22,6 +22,10 @@ test.describe('Boosted Route bot enable/disable checkbox gating', () => {
         await page.close();
     });
 
+    test('the checkbox is labelled "Roamer Bot"', async () => {
+        await expect(page.locator('label[for="checkbox-botstate.boostedRoute"]')).toHaveText('Roamer Bot');
+    });
+
     test('checking the box sets clickEngagedBRoute to true within ~3s', async () => {
         await setBotCheckbox(page, 'boostedRoute', true);
         await page.waitForTimeout(3000);

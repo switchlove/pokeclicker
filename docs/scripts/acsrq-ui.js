@@ -125,7 +125,7 @@ window.addEventListener('load', () => {
         Settings.add(new BooleanSetting('botstate.safari', 'Safari Bot', false));
         Settings.add(new BooleanSetting('botstate.bf', 'BF Bot', false));
         Settings.add(new BooleanSetting('botstate.sr', 'SR Bot', false));
-        Settings.add(new BooleanSetting('botstate.boostedRoute', 'Wander Bot', false));
+        Settings.add(new BooleanSetting('botstate.boostedRoute', 'Roamer Bot', false));
         Settings.add(new Setting('botstate.plant', 'Farm Bot', [new SettingOption('N/A', 'N/A')], 'N/A'));
         Settings.add(new Setting('botstate.mutate', 'Mutate Bot', [new SettingOption('N/A', 'N/A')], 'N/A'));
         Settings.add(new BooleanSetting('botstate.mutateMulch', 'Mutate Bot: Use Mulch', true));
