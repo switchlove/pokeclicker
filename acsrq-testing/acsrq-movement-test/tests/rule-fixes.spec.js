@@ -66,4 +66,42 @@ test.describe('Shiny Movement rule fixes for v0.10.25', () => {
         });
         expect(reqs).toEqual([{ type: 'TemporaryBattleRequirement', battle: 'Plasma Shadow 1' }]);
     });
+
+    // Vanilla moved the Mystery Egg to Route 3 kills; ACSRQ also wants Route 3 shiny-complete.
+    // Re-evaluates the game's own Mystery Egg unlock condition with RouteHelper.routeCompleted stubbed:
+    // only Kanto Route 3 can report "not shiny-complete", so a condition on any other route stays true.
+    test('the Mystery Egg (Hatchery) unlock checks Kanto Route 3 shiny-complete', async () => {
+        const r = await page.evaluate(() => {
+            const egg = App.game.keyItems.itemList.find((k) => k.id === KeyItemType.Mystery_egg);
+            const kills = App.game.statistics.routeKills[GameConstants.Region.kanto][3];
+            const sm = App.game.challenges.list.shinyMovement;
+            const was = { active: sm.active(), kills: kills(), routeCompleted: RouteHelper.routeCompleted };
+            const calls = [];
+            let shiny = false;
+            try {
+                sm.active(true);
+                RouteHelper.routeCompleted = (route, region, onlyShiny) => {
+                    calls.push([route, region, onlyShiny]);
+                    return route === 3 && region === GameConstants.Region.kanto ? shiny : true;
+                };
+                // The game defers Knockout updates: flush so the condition re-evaluates now
+                kills(GameConstants.ROUTE_KILLS_NEEDED);
+                ko.tasks.runEarly();
+                const notShiny = egg.unlockReq?.peek();
+                shiny = true;
+                kills(GameConstants.ROUTE_KILLS_NEEDED + 1);
+                ko.tasks.runEarly();
+                return { hasReq: !!egg.unlockReq, notShiny, shiny: egg.unlockReq?.peek(), calls };
+            } finally {
+                RouteHelper.routeCompleted = was.routeCompleted;
+                kills(was.kills);
+                sm.active(was.active);
+                ko.tasks.runEarly();
+            }
+        });
+        expect(r.hasReq).toBe(true);
+        expect(r.notShiny).toBe(false);
+        expect(r.shiny).toBe(true);
+        expect(r.calls).toContainEqual([3, 0, true]);
+    });
 });
