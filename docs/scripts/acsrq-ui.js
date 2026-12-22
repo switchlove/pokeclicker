@@ -649,10 +649,10 @@ window.addEventListener('load', () => {
             for (let event of (App.game.specialEvents?.events ?? [])) {
                 if (disable && event.hasStarted()) {
                     event.endFunction();
-                    event.status = 2;
+                    event.status(2); // SpecialEventStatus.ended (enum isn't on window)
                 } else if (!disable && event.hasEnded()) {
                     event.startFunction();
-                    event.status = 1;
+                    event.status(1); // SpecialEventStatus.started
                 }
             }
         });
@@ -662,7 +662,7 @@ window.addEventListener('load', () => {
             originalEventStart.call(this);
             if (Settings.getSetting('disEvent').value) {
                 this.endFunction();
-                this.status = 2;
+                this.status(2); // SpecialEventStatus.ended
             }
         };
 
