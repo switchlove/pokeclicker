@@ -484,59 +484,30 @@ Object.defineProperty(ProfNPC.prototype, "dialogHTML", {
 });
 //#endregion
 //#region KeyItem conditions
+// The Mystery Egg (Hatchery) needs Kanto Route 3 shiny-complete, not just its 10 kills. The other
+// key items keep their vanilla conditions.
 const keyItemsInitialize = KeyItems.prototype.initialize;
 KeyItems.prototype.initialize = function () {
   keyItemsInitialize.call(this);
   this.itemList = this.itemList.map((item) => {
-    switch (item.name) {
-      case KeyItemType.Town_map:
-        item.unlocker.dispose();
-        new KeyItem(
-          item.name,
-          item.description,
-          () =>
-            App.game.statistics.routeKills[GameConstants.Region.kanto][1]() >=
-            GameConstants.ROUTE_KILLS_NEEDED &&
-            (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(1, GameConstants.Region.kanto, true)),
-          false,
-          item.unlockRewardOnClose,
-          item.displayName,
-          this.unlockRewardOnUnlock
-        );
-      case KeyItemType.Super_rod:
-        item.unlocker.dispose();
-        return new KeyItem(
-          item.name,
-          item.description,
-          () =>
-            App.game.statistics.routeKills[GameConstants.Region.kanto][12]() >=
-            GameConstants.ROUTE_KILLS_NEEDED &&
-            (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(12, GameConstants.Region.kanto, true)),
-          undefined,
-          item.unlockRewardOnClose,
-          item.displayName,
-          this.unlockRewardOnUnlock
-        );
-      case KeyItemType.Mystery_egg:
-        item.unlocker.dispose();
-        return new KeyItem(
-          item.name,
-          item.description,
-          () =>
-            App.game.statistics.routeKills[GameConstants.Region.kanto][5]() >=
-            GameConstants.ROUTE_KILLS_NEEDED &&
-            (!App.game?.challenges.list.shinyMovement?.active() ||
-              RouteHelper.routeCompleted(5, GameConstants.Region.kanto, true)),
-          undefined,
-          item.unlockRewardOnClose,
-          item.displayName,
-          this.unlockRewardOnUnlock
-        );
-      default:
-        return item;
+    if (item.id !== KeyItemType.Mystery_egg) {
+      return item;
     }
+    item.unlocker?.dispose();
+    item.unlockReq?.dispose();
+    return new KeyItem(
+      item.id,
+      item.description,
+      () =>
+        App.game.statistics.routeKills[GameConstants.Region.kanto][3]() >=
+          GameConstants.ROUTE_KILLS_NEEDED &&
+        (!App.game?.challenges.list.shinyMovement?.active() ||
+          RouteHelper.routeCompleted(3, GameConstants.Region.kanto, true)),
+      undefined,
+      item.unlockRewardOnClose,
+      item.displayName,
+      item.unlockRewardOnUnlock
+    );
   });
 };
 
