@@ -415,5 +415,10 @@ module.exports = function extractGraph() {
         });
     }
 
-    return { version: App.game?.update?.version ?? null, regions, nodes };
+    // Every Pokémon of the released regions, for the "never listed" check
+    const allPokemon = pokemonList.filter((p) => p.id > 0)
+        .map((p) => ({ name: p.name, region: PokemonHelper.calcNativeRegion(p.name) }))
+        .filter((p) => p.region >= 0 && p.region <= MAX);
+
+    return { version: App.game?.update?.version ?? null, regions, nodes, allPokemon };
 };

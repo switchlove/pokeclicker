@@ -14,7 +14,8 @@ const path = require('path');
 const { buildOrder } = require('./order');
 const { parseGuide, matchGuide } = require('./parse-guide');
 const { scanRules, checkRefs } = require('./check-rules');
-const { buildDiff, renderDiffMarkdown, renderGuideHtml } = require('./render');
+const { buildDiff, renderDiffMarkdown, renderGuideHtml, neverListed } = require('./render');
+const { prepareGuideRows } = require('./guide-rows');
 
 const RULES_FILE = path.resolve(__dirname, '../../src/acsrq/acsrq-challenges/acsrq-movement.js');
 
@@ -100,14 +101,17 @@ async function main() {
     const order = buildOrder(graph, { overrides, guideIndex });
     fs.writeFileSync(outFile('order.json'), JSON.stringify(order, null, 2));
 
-    const diff = buildDiff(graph, order, guide, rulesCheck);
+    const guideRows = prepareGuideRows(graph, guide, overrides.guideRows);
+    const html = renderGuideHtml(guideHtml, graph, order, guide, guideRows);
+    fs.writeFileSync(outFile('route-guide.html'), html);
+
+    const diff = buildDiff(graph, order, guide, rulesCheck, guideRows, neverListed(html, graph, overrides));
     fs.writeFileSync(outFile('diff.json'), JSON.stringify(diff, null, 2));
     fs.writeFileSync(outFile('diff.md'), renderDiffMarkdown(diff, graph));
-    fs.writeFileSync(outFile('route-guide.html'), renderGuideHtml(guideHtml, graph, order, guide));
 
     const s = diff.summary;
     console.log(`Game v${graph.version} vs guide v${guide.version}: ${order.steps.length} steps generated.`);
-    console.log(`Rules-file problems: ${s.rulesProblems} | cycles: ${s.cycles} | order violations: ${s.violations} | missing from guide: ${s.missing} | moved: ${s.moved} | unmatched guide rows: ${s.unmatched} | unmapped requirements: ${s.unresolved} | never reachable: ${s.blocked}`);
+    console.log(`Rules-file problems: ${s.rulesProblems} | cycles: ${s.cycles} | order violations: ${s.violations} | missing from guide: ${s.missing} | moved: ${s.moved} | unmatched guide rows: ${s.unmatched} | unmapped requirements: ${s.unresolved} | never reachable: ${s.blocked} | guideRows problems: ${s.guideRows} | Pokémon never listed: ${s.neverListed}`);
     console.log(`Wrote ${outFile('diff.md')} and ${outFile('route-guide.html')}`);
 }
 
