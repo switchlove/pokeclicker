@@ -180,9 +180,11 @@ srBot.fos = function () {
 srBot.egg = function () {
     if (App.game.breeding.eggList[0]().type < 0) {
         const region = App.game.challenges.list.regionalAttackDebuff.active() ? Settings.getSetting('breedingRegionalAttackDebuffSetting').value : -1;
-        const filteredEggList = [...App.game.party.caughtPokemon]
-            .sort(PartyController.compareBy(Settings.getSetting('hatcherySort').value, Settings.getSetting('hatcherySortDirection').value, region))
-            .filter(p => p.isHatchable());
+        // isHatchableFiltered() = isHatchable() && matchesHatcheryFilters(), so Regular Eggs
+        // respects the hatchery modal's filters (shiny, category, region, type, ...).
+        const filteredEggList = App.game.party.caughtPokemon
+            .filter(p => p.isHatchableFiltered())
+            .sort(PartyController.compareBy(Settings.getSetting('hatcherySort').value, Settings.getSetting('hatcherySortDirection').value, region));
 
         const max = Settings.getSetting('maxEggs').value - 1;
         while (filteredEggList.length && App.game.breeding.eggList[max]().type < 0) {
