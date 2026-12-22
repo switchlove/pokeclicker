@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-kept knowledge the generator can't read from code. requires: node id -> node ids that must be done first (key items, quest lines started by NPCs). questSteps: \"<quest line>#<step>\" (or \"<quest line>#*\") -> node ids that step stands for, [] for a grind with no area. optionalSubRegions: left out of the order (rules: Magikarp Island is optional). subRegionAfter: subregion -> subregions whose areas go first while any are left (rules: finish the Sevii Islands before Orre, and the Unova post-game before Gale of Darkness). notRequiredPokemon: regexes for Pokémon left out of Catch columns (rules: Vivillon is not required).",
+  "_comment": "Hand-kept knowledge the generator can't read from code. requires: node id -> node ids that must be done first (key items, quest lines started by NPCs). questSteps: \"<quest line>#<step>\" (or \"<quest line>#*\") -> node ids that step stands for, [] for a grind with no area. optionalSubRegions: left out of the order (rules: Magikarp Island is optional). subRegionAfter: subregion -> subregions whose areas go first while any are left (rules: finish the Sevii Islands before Orre, and the Unova post-game before Gale of Darkness). notRequiredPokemon: regexes for Pokémon left out of Catch columns (rules: Vivillon is not required). guideRows: hand-kept rows for Pokémon the game data can't place (see guide-rows.js): key = node id, \"section|Area\" or \"section|Area#n\"; add (names or \"/regex/\"; a Pokémon added here is taken off every other row), remove, note (More Info, HTML), itemsNeeded, after (move a hand-kept row, or place a new one, after that key), new (add the row if missing). unlistedOk: regex -> reason, Pokémon the \"never listed\" check skips (events, Discord codes, not required).",
   "subRegionAfter": {
     "Orre": ["Sevii Islands 123", "Sevii Islands 4567", "Unova"]
   },
@@ -9,6 +9,96 @@
   "notRequiredPokemon": [
     "^Vivillon"
   ],
+  "unlistedOk": {},
+  "guideRows": {
+    "kanto|Day Care": {
+      "after": "route:0:3",
+      "remove": ["Starmie"],
+      "itemsNeeded": "Mystery Eggs"
+    },
+    "town:Cerulean City": {
+      "add": ["Starmie"],
+      "note": "Starmie: evolve a Day Care Staryu with a Water Stone."
+    },
+    "town:Safari Zone": {
+      "add": ["Exeggcute (Single)"],
+      "note": "Exeggcute (Single): Safari item from Safari level 5, once Exeggcute is caught. Can breed."
+    },
+    "town:Cinnabar Island": {
+      "add": ["Pikachu (Palaeontologist)"],
+      "note": "Pikachu (Palaeontologist): Palaeontologist trade. Its token comes from finishing an Underground layer manually (no experts) and getting a rare mine with it."
+    },
+    "kanto|Breeding": {
+      "add": ["Baby Kangaskhan"],
+      "note": "Baby Kangaskhan: breed Kangaskhan."
+    },
+    "dungeon:Team Rocket's Hideout": {
+      "add": ["Squad Leader Squirtle"],
+      "note": "Squad Leader Squirtle: Black Glasses drop here. Equip them on Squirtle to evolve it."
+    },
+    "johto|Breeding": {
+      "add": ["Shuckle (Corked)"],
+      "note": "Shuckle (Corked): Tanga Berry wanderer. Can breed."
+    },
+    "town:Secret Berry Shop": {
+      "add": ["Grotle (Acorn)"],
+      "note": "Grotle (Acorn): trade Snover Berries at the Secret Berry Shop."
+    },
+    "sinnoh|Breeding": {
+      "add": ["Burmy (No Coat)", "Snover (Berry)", "Mismagius (Illusion)"],
+      "note": "Burmy (No Coat): Custap Berry wanderer. Snover (Berry): Snover Berry wanderer. Mismagius (Illusion): Battle Frontier stage 2000 reward (needs Mismagius). All can breed."
+    },
+    "dungeon:Giant Chasm": {
+      "add": ["Deoxys (Green Core)", "Deoxys (Clone)"],
+      "note": "Destiny Deoxys quest line (Unova bulletin board, after Hollow Truth and Ideals): Deoxys (Green Core) is the reward, then Deoxys (Clone) can be bought at the Battle Frontier."
+    },
+    "gym:Santalune City": {
+      "add": ["Detective Raichu"],
+      "note": "Detective Raichu: Detective Pikachu quest line (Kalos bulletin board, after the Bug Badge, needs Detective Pikachu). Can also be rolled shiny with Thunder Stones."
+    },
+    "kalos|Mega Evolution": {
+      "new": true,
+      "after": "kalos|Fossils",
+      "add": ["/^Mega /", "Xerneas (Active)"],
+      "note": "Mega Stones: see the wiki's <a href=\"https://wiki.pokeclicker.com/#!Mega%20Pok%C3%A9mon/\">Mega Pokémon</a> page. Xerneas (Active): once Xerneas reaches x100 attack."
+    },
+    "kalos|Roamer": {
+      "add": ["Hoopa (Unbound)"],
+      "note": "Hoopa (Unbound): Clash of Ages quest line (Kalos bulletin board, after the Kalos Champion). Friend Safari afterwards."
+    },
+    "alola|Pikachu Valley#2": {
+      "add": ["Pikachu (Partner Cap)"],
+      "note": "Pikachu (Partner Cap): chest item after defeating Alola Ash. Can breed."
+    },
+    "alola|Lake of the Sunne and Moone": {
+      "add": ["Solgaleo (Radiant Sun)", "Lunala (Full Moon)", "Necrozma (Dusk Mane)", "Necrozma (Dawn Wings)", "Ultra Necrozma"],
+      "note": "Solar Light (dropped by Solgaleo) evolves Solgaleo (Radiant Sun) and Necrozma (Dusk Mane); Lunar Light (dropped by Lunala) evolves Lunala (Full Moon) and Necrozma (Dawn Wings). Ultra Necrozma: evolve either Necrozma form with Pure Light, dropped by Necrozma."
+    },
+    "alola|E4": {
+      "add": ["/^Silvally \\((?!Normal)/"],
+      "note": "Silvally types: Typing some Memories quest line (Alola bulletin board, after the Alola Champion, needs Silvally (Normal))."
+    },
+    "alola|Magikarp Jump (optional)": {
+      "new": true,
+      "after": "alola|Any Route",
+      "add": ["/^Magikarp ./", "Ditto (Magikarp)"],
+      "note": "Optional: Magikarp Island is not required. The Magikarp forms can also be egg hatched. Ditto (Magikarp): item in the Magikarp Jump Safari."
+    },
+    "alola|Roamer": {
+      "add": ["Marshadow (Zenith)"],
+      "note": "Marshadow (Zenith): evolve Marshadow with Crystallized Shadow, dropped by Marshadow."
+    },
+    "galar|Breeding": {
+      "add": ["Exposed Applin"],
+      "note": "Exposed Applin: Haban Berry wanderer. Can breed."
+    },
+    "galar|Mystery Gift (Postwick)": {
+      "new": true,
+      "after": "galar|Roamer#2",
+      "add": ["Magearna (Original Color)"],
+      "note": "Magearna (Original Color): Mystery Gift in Postwick once every regional Shiny Master achievement from Kanto to Galar is done. Friend Safari afterwards."
+    }
+  },
   "requires": {
     "town:Safari Zone": [
       "gym:Fuchsia City"
