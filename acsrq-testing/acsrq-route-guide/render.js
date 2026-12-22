@@ -1,7 +1,7 @@
 // Diff between the generated order and the published guide, plus the regenerated guide HTML.
 
 const { missingNodes, referencedNodes, isPseudo, END_OF_REGION } = require('./order');
-const { norm } = require('./parse-guide');
+const { norm, text } = require('./parse-guide');
 
 const CELL_ORDER = ['area', 'keyItems', 'shopItems', 'itemsNeeded', 'catch', 'moreInfo'];
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -418,7 +418,11 @@ function renderGuideHtml(guideHtml, graph, order, guide) {
             const cell = (col) => {
                 const html = row.cells[CELL_ORDER.indexOf(col)] ?? '';
                 if (col !== 'moreInfo' || !row.battles) return html;
-                return `${html}${html ? '<br>' : ''}${row.battles.join(', ')}`;
+                // A guide this tool wrote already names its folded battles
+                const have = norm(text(html));
+                const battles = row.battles.filter((b) => !have.includes(norm(text(b))));
+                if (!battles.length) return html;
+                return `${html}${html ? '<br>' : ''}${battles.join(', ')}`;
             };
             const tds = section.columns.map((col) => `<td>${cell(col)}</td>`).join('');
             if (!section.hasRegionCells) return `<tr>${tds}</tr>`;
