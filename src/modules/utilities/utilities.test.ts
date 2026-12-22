@@ -71,4 +71,39 @@ describe('Test SeededRand & Rand', () => {
         SeededRand.seedWithDateHour(new Date());
         expect(SeededRand.shuffleArray([0, 1, 2, 3, 4, 5, 6])).toEqual([1, 0, 3, 5, 6, 2, 4]);
     });
+
+    it('Test isolated restores the previous state', () => {
+        SeededRand.seed(1234567);
+        SeededRand.next();
+        const state = SeededRand.state;
+        const result = SeededRand.isolated(() => {
+            SeededRand.seed(0);
+            return SeededRand.intBetween(0, 100);
+        });
+        expect(result).toBe(0);
+        expect(SeededRand.state).toBe(state);
+    });
+
+    it('Test isolated restores the previous state when fn throws', () => {
+        SeededRand.seed(1234567);
+        expect(() => SeededRand.isolated(() => {
+            SeededRand.seedWithDate(new Date());
+            throw new Error('boom');
+        })).toThrow('boom');
+        expect(SeededRand.state).toBe(1234567);
+    });
+
+    it('Test isolated lets an outer sequence continue as if uninterrupted', () => {
+        SeededRand.seed(1234567);
+        const expected = [SeededRand.next(), SeededRand.next(), SeededRand.next()];
+
+        SeededRand.seed(1234567);
+        const actual = [SeededRand.next()];
+        SeededRand.isolated(() => SeededRand.seed(0));
+        actual.push(SeededRand.next());
+        SeededRand.isolated(() => SeededRand.seedWithDate(new Date()));
+        actual.push(SeededRand.next());
+
+        expect(actual).toEqual(expected);
+    });
 });

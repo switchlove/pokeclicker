@@ -35,6 +35,17 @@ export default class SeededRand {
         this.state = Math.abs(state);
     }
 
+    // Run fn and restore the previous state afterwards, so a lookup that reseeds
+    // (e.g. a requirement check) can't hijack a sequence another caller is in the middle of
+    public static isolated<T>(fn: () => T): T {
+        const saved = this.state;
+        try {
+            return fn();
+        } finally {
+            this.state = saved;
+        }
+    }
+
     // get a number between min and max (both inclusive)
     public static intBetween(min: number, max: number): number {
         return Math.floor((max - min + 1) * this.next() + min);

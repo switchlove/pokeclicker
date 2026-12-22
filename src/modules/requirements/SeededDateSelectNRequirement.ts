@@ -9,10 +9,13 @@ export default class SeededDateSelectNRequirement extends Requirement {
     }
 
     public getProgress(): number {
-        SeededRand.seedWithDate(GameHelper.today());
-        const numbersSelected = SeededRand.shuffleArray([...Array(this.total).keys()]).slice(0, this.select);
+        // Isolated so checking this requirement doesn't reseed whoever else is using SeededRand (e.g. quest generation)
+        return SeededRand.isolated(() => {
+            SeededRand.seedWithDate(GameHelper.today());
+            const numbersSelected = SeededRand.shuffleArray([...Array(this.total).keys()]).slice(0, this.select);
 
-        return +numbersSelected.includes(this.index);
+            return +numbersSelected.includes(this.index);
+        });
     }
 
     // eslint-disable-next-line class-methods-use-this
