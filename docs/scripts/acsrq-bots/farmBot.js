@@ -229,6 +229,10 @@ function getMutationLayouts() {
 // Plants a mutation layout, then harvests once it's done its job.
 // 'Kasib' mutates from other Berries withering, so don't harvest them away before that can happen.
 function plantAndHarvestLayout(layout, berryName) {
+    if (berryName !== 'Kasib') {
+        harvestOffLayoutBerries(layout, BerryType[berryName]);
+    }
+
     plantLayout(layout);
 
     if (berryName === 'Kasib') {
@@ -239,6 +243,23 @@ function plantAndHarvestLayout(layout, berryName) {
         if (plot.berry != -1 &&
             (plot.age > plot.berryData.growthTime[4] - 5 || plot.berry == BerryType[berryName] && plot.age > plot.berryData.growthTime[3])) {
             App.game.farming.harvest(index);
+        }
+    });
+}
+
+// Harvests ripe Berries sitting where the layout doesn't want them (left over from a
+// previous target, or stray mutations), so they don't block the layout until they wither.
+// The mutation target is left to the harvest after planting, so its plot stays free for what comes next.
+function harvestOffLayoutBerries(layout, targetBerry) {
+    const farming = App.game.farming;
+    const wanted = {};
+    Object.entries(layout)
+        .filter(([key]) => key !== 'mulch')
+        .forEach(([berryId, plots]) => plots.forEach(p => wanted[p] = Number(berryId)));
+
+    farming.plotList.forEach((plot, index) => {
+        if (plot.berry != -1 && plot.berry !== wanted[index] && plot.berry !== targetBerry && plot.stage() == PlotStage.Berry) {
+            farming.harvest(index);
         }
     });
 }
@@ -305,6 +326,8 @@ function farmBerry(berryId) {
     const farming = App.game.farming;
     if (farming.plotList.some(p => p.isUnlocked && p.berry != -1 && p.age > p.berryData.growthTime[3])) {
         farming.harvestAll();
+        // Replant next tick, so unlockBot can spend this harvest on a plot and move on first.
+        return;
     }
     if (farming.berryList[berryId]() > 0) {
         farming.plantAll(berryId);
