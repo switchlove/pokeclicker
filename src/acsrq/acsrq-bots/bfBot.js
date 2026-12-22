@@ -13,8 +13,6 @@ async function bfBot() {
                 if (BattleFrontierRunner.started() == true) {
                     if (BattleFrontierRunner.stage() >= Number(Settings.getSetting('maxLvl').observableValue())) {
                         BattleFrontierRunner.end();
-                        clickEngagedBF = false;
-                        Settings.setSettingByName('botstate.bf', false);
                         notifyBotComplete('BF');
                     }
                 } else {
@@ -26,8 +24,6 @@ async function bfBot() {
                 if (BattleFrontierRunner.started() == true) {
                     if (Number(BattleFrontierRunner.timeLeftSeconds()) <= Number(Settings.getSetting('maxTime').observableValue())) {
                         BattleFrontierRunner.end();
-                        clickEngagedBF = false;
-                        Settings.setSettingByName('botstate.bf', false);
                         notifyBotComplete('BF');
                     }
                 } else {
