@@ -69,13 +69,19 @@ test.describe('bfBot stop-condition logic', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Level: run ends once stage reaches maxLvl', async () => {
+    test('Level: run ends and restarts once stage reaches maxLvl', async () => {
         errors.length = 0;
         await page.evaluate(() => BattleFrontierRunner.stage(5));
 
         await page.evaluate(() => window.bfBot());
 
+        expect(await page.evaluate(() => Settings.getSetting('botstate.bf').value)).toBe(true);
         expect(await page.evaluate(() => BattleFrontierRunner.started())).toBe(false);
+
+        await page.evaluate(() => window.bfBot());
+
+        expect(await page.evaluate(() => BattleFrontierRunner.started())).toBe(true);
+        expect(await page.evaluate(() => BattleFrontierRunner.stage())).toBe(1);
         expect(errors).toEqual([]);
     });
 
@@ -96,12 +102,6 @@ test.describe('bfBot stop-condition logic', () => {
     // touched this setting before.
     test('Time: a freshly-started run survives the tick after starting', async () => {
         errors.length = 0;
-        // Test 4's Level stop-condition unchecked the bf checkbox (via
-        // Settings.setSettingByName) and set clickEngagedBF = false.
-        // A bare clickEngagedBF = true is immediately overwritten by
-        // acsrqSettings() (which polls every ~500ms and reads the checkbox
-        // state) - re-enable the checkbox so the poll keeps it true.
-        await setBfBotEnabled(page, true);
         await page.evaluate(() => { BattleFrontierRunner.end(); BattleFrontierRunner.checkpoint(0); });
         await setBfOpt(page, 'bfOptT');
         await setBfMaxTime(page, 10);
@@ -120,21 +120,25 @@ test.describe('bfBot stop-condition logic', () => {
         expect(errors).toEqual([]);
     });
 
-    test('Time: run ends once the per-Pokemon clock drops to maxTime seconds or below', async () => {
+    test('Time: run ends and restarts once the per-Pokemon clock drops to maxTime seconds or below', async () => {
         errors.length = 0;
         await page.evaluate(() => BattleFrontierRunner.timeLeft(900)); // timeLeftSeconds() -> 9.0
 
         await page.evaluate(() => window.bfBot());
 
+        expect(await page.evaluate(() => Settings.getSetting('botstate.bf').value)).toBe(true);
         expect(await page.evaluate(() => BattleFrontierRunner.started())).toBe(false);
+
+        await page.evaluate(() => window.bfBot());
+
+        expect(await page.evaluate(() => BattleFrontierRunner.started())).toBe(true);
+        expect(await page.evaluate(() => BattleFrontierRunner.stage())).toBe(1);
         expect(errors).toEqual([]);
     });
 
     test('auto-start always discards any existing checkpoint and restarts at stage 1', async () => {
         errors.length = 0;
-        // Test 6's Time stop-condition unchecked the checkbox and set
-        // clickEngagedBF = false; re-enable it so the poll keeps it true.
-        await setBfBotEnabled(page, true);
+        await page.evaluate(() => BattleFrontierRunner.end());
         await page.evaluate(() => { BattleFrontierRunner.checkpoint(40); });
         expect(await page.evaluate(() => BattleFrontierRunner.started())).toBe(false);
 
